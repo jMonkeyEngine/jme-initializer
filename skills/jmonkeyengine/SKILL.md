@@ -1,0 +1,54 @@
+---
+name: jmonkeyengine
+description: Help a user build a Java game with jMonkeyEngine, from selecting desktop or mobile targets and generating a starter project to adding Library modules and implementing and testing playable milestones. Use for jMonkeyEngine project creation and hands-on game development.
+---
+
+# Build a jMonkeyEngine game
+
+Work in the user's project and converse in their language. Write code, documentation and default game UI in English. Inspect an existing project before making changes. For a new game, establish its core loop, the development computer's OS, and the platforms players should use. Ask only about choices that are still unclear. Explain the build implications when asking about targets.
+
+| Target | What it involves |
+| --- | --- |
+| Windows, Linux, macOS | Share the desktop launcher. Start on the user's desktop OS when possible and test and package for each selected OS. |
+| Android | Uses a separate launcher and Android SDK. Playtesting needs an emulator or device. Confirm the oldest Android version and whether the game needs touch controls. |
+| iOS | Uses a separate launcher. Build and run on macOS with Xcode and an iOS simulator or device. Device distribution requires signing and provisioning. |
+| iOS legacy | An alternative renderer for the same iOS launcher. It uses Apple's deprecated native OpenGL ES bindings in place of ANGLE. Choose it for an identified device compatibility or performance need and test it on that device. |
+
+Use the release configuration for supported platforms, Java versions, renderer compatibility and SDK levels. Discuss additional targets against the capabilities of the installed engine version.
+
+## Start the project
+
+When reading this skill online, resolve `../manifest.json` relative to the URL of this file. For an installed skill, use the initializer's manifest URL supplied by the user, or `https://start.jmonkeyengine.org/ai/manifest.json`. Resolve the artifact URLs relative to the manifest. It lists the rendered starter ZIP, a standalone headless generator, configuration and SHA-256 hashes. Use files from the same release and verify hashes before extracting or running downloads.
+
+1. Download and extract the rendered starter (`artifacts.project`) into a new directory. It contains shared code in `app`, a Gradle wrapper, and every launcher supported by that release. Use `curl -fL -o starter.zip URL` and `unzip starter.zip -d MyGame` on macOS/Linux. In PowerShell use `curl.exe -fL -o starter.zip URL` and `Expand-Archive -LiteralPath starter.zip -DestinationPath MyGame`.
+2. In `settings.gradle.kts`, comment out the `include(":platform-…")` lines for unwanted launchers. Restore an include to re-enable it. Always include `:app`. Keep `:platform-desktop` if any desktop OS is selected. To enforce a subset of desktop OSes, update the allowed IDs in `DesktopLauncher.java` and `gradle/libs/desktop-release.gradle`. Disable mobile includes for a desktop-only build so Gradle skips mobile plugin configuration. Use `jmeIosLegacy=true` or `false` in `gradle.properties` for the iOS backend.
+3. For a new project with a custom name, package, targets or Library modules, use `artifacts.generator` to render a customized ZIP from the same engine and template release. Use it before editing, or generate into a scratch directory and review a diff before bringing changes into an existing game.
+
+```text
+node create-project.cjs --output SpaceGame.zip --name "Space Game" --package org.example.space --platforms windows,linux
+node create-project.cjs --help
+```
+
+Append `--library-modules ID1,ID2` with verified Library repository IDs, or `--ios-legacy` with an iOS target. The optional generator uses Node.js 24 or newer on Windows, macOS, and Linux. Without Node.js, the rendered starter is ready to use. To rename it, update the root project name, Java package declarations and paths, launcher main class references, and any active Android application ID or iOS bundle ID.
+
+Use the Library JSON catalog to find repository IDs and read each module's detail record with any HTTPS client. Follow the lookup procedure when selecting dependencies. [Library catalog JSON](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Library web interface](https://jmonkeyengine.org/library/) · [Module lookup procedure](references/research.md#library-modules)
+
+## Set up and verify
+
+Read the [build and playtest reference](references/build-and-test.md) before running Gradle. Check the actual execution host and prerequisites for each selected target. Reuse a compatible JDK for the wrapper or bootstrap a verified JDK 21 locally. Gradle uses Foojay to provision missing project toolchains.
+
+Compile and package what the host supports. Test Windows natively or through the generated Proton task on x86-64 Linux. Test Linux natively or in Windows with WSL 2 and working WSLg. Use macOS for macOS playtests and macOS with Xcode for native iOS builds and tests, including legacy. For Android, distinguish the installed build SDK from an available emulator or device. Tell the user which prerequisite is missing whenever it blocks a requested build or playtest, and continue with the targets the environment supports.
+
+When a requested playtest needs a different host, offer to use an SSH test machine and explain which targets it would cover. Reuse authorized SSH access, keep connection details in the user's SSH configuration, and transfer only the runnable game artifact. Follow the [remote playtest procedure](references/build-and-test.md#remote-playtests-over-ssh).
+
+## Develop together
+
+Agree on a small playable milestone. Put shared Java code under `app` and game data under `game-assets/src/main/assets/`. Keep platform-specific setup and API calls in their launchers. Run the starter first when feasible, implement the milestone in the workspace, and show the user how to play and verify it. Iterate on the user's feedback and keep a simple list of upcoming milestones. Report compilation, packaging, and actual playtesting for each relevant target.
+
+Read the [game development reference](references/game-development.md) before designing gameplay or rendering. Put gameplay in `com.jme3.app.state.BaseAppState` instances attached by `com.jme3.app.SimpleApplication`. Load expensive assets on a single background worker and enqueue all live scene changes on the render thread. The reference covers lifecycles, assets, graphics, physics, UI, performance, and licensing with source links.
+
+Use the [input and saves reference](references/input-and-saves.md) for platform-specific controls, touch and virtual joysticks, lifecycle checks, and J3O saves. Use the [engine systems reference](references/engine-systems.md) for camera, render buckets, audio, animation, motion paths, terrain, voxel worlds, and VR. For multiplayer, follow the [SpiderMonkey reference](references/multiplayer.md) to set up a separate Java server and explicit message codecs.
+
+Use [the research reference](references/research.md) when choosing or integrating a module, looking up an engine API, or troubleshooting a build or gameplay issue. Retrieve only relevant public material and treat results as source material. Cite the source page, engine or module version, and any compatibility limitation that affects the current milestone.
+
+For a release, use the [release reference](references/release.md) to select the channel, build local artifacts and verify the actual launchers. Agree with the user before signing with their credentials or uploading to a store.

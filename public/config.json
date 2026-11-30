@@ -1,5 +1,5 @@
 {
-  "libraryApiBase": "https://library.jmonkeyengine.org/",
+  "libraryApiBase": "https://bknd01.jmonkeyengine.org/",
   "templateArchiveUrl": "./template.zip",
   "versions": {
     "jme": "3.10.0-beta2",

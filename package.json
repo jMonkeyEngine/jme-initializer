@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npm run build:template && vite",
+    "dev": "npm run build:template && npm run build:agent-assets && vite",
     "build:template": "node --disable-warning=ExperimentalWarning scripts/build-template.ts",
     "build:app": "vite build",
     "build:embed": "vite build --config vite.embed.config.ts",
-    "build": "npm run build:template && npm run build:app && npm run build:embed",
+    "build:agent-assets": "node scripts/build-agent-assets.ts",
+    "build": "npm run build:template && npm run build:agent-assets && npm run build:app && npm run build:embed",
     "test": "npm run build:template && vitest run",
-    "check": "tsc --noEmit && npm test && npm run build"
+    "check": "tsc --noEmit && npm test && npm run build && node scripts/check-agent-assets.ts"
   },
   "dependencies": {
     "jszip": "3.10.1",

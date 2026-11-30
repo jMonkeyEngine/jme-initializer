@@ -32,12 +32,12 @@ jobs:
           cache: npm
 
       - name: Read GitHub Pages metadata
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         id: pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
       - name: Record GitHub Pages location
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        if: steps.pages.outcome == 'success'
         shell: bash
         run: |
           echo "Pages base URL: ${{ steps.pages.outputs.base_url }}" >> "$GITHUB_STEP_SUMMARY"
@@ -57,14 +57,14 @@ jobs:
           cmp "${RUNNER_TEMP}/template.zip" public/template.zip
 
       - name: Upload GitHub Pages artifact
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: dist
 
   deploy:
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
-    needs: build
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: [build, windows]
     runs-on: ubuntu-24.04
     permissions:
       pages: write
@@ -76,3 +76,29 @@ jobs:
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  windows:
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build and verify agent assets
+        run: npm run check
+      - name: Extract the starter and verify the Windows wrapper
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath dist/ai/jmonkeyengine-starter.zip -DestinationPath "${{ runner.temp }}/jme-starter"
+          Set-Location "${{ runner.temp }}/jme-starter"
+          $env:JAVA_HOME = $env:JAVA_HOME_21_X64
+          .\gradlew.bat --version

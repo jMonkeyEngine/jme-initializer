@@ -1,6 +1,7 @@
 /node_modules/
 /dist/
 /public/template.zip
+/public/ai/
 /.gradle/
 /build/
 /.idea/

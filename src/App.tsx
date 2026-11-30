@@ -232,6 +232,15 @@ export function App({configuration}: {configuration: InitializerConfig}): ReactE
         {!embedded && <header className="page-header"><a className="brand" href="https://jmonkeyengine.org/" aria-label="jMonkeyEngine home">
             <img src={logoUrl} alt="jMonkeyEngine"/></a><a href="https://jmonkeyengine.org/library/" target="_blank" rel="noopener noreferrer">Explore the Library ↗</a></header>}
         <div className="heading"><div><h1>Project initializer</h1></div><span className="engine-badge">jME {configuration.jmeVersion}</span></div>
+        {!embedded && <details className="panel agent-skill">
+            <summary>Start with an AI agent</summary>
+            <p>Read the <a href="./ai/jmonkeyengine/SKILL.md">Agent Skill</a>,
+                download the <a href="./ai/jmonkeyengine-skill.zip">skill package</a> or
+                get the <a href="./ai/jmonkeyengine-starter.zip">all-platform starter</a>.</p>
+            <p>Paste this prompt into your agent.</p>
+            <blockquote>Read {new URL('./ai/jmonkeyengine/SKILL.md', document.baseURI).href} and use it to help me build a
+                jMonkeyEngine game. Ask me which platforms I want to support.</blockquote>
+        </details>}
         <form id="project-form" onSubmit={event => void generate(event, false)}>
             <fieldset disabled={busy || iconBusy} className="project-layout">
                 <div className="configuration">

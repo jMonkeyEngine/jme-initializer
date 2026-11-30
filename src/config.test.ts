@@ -12,7 +12,7 @@ describe('InitializerConfig', () => {
     test('loads the committed JSON as the complete client-side configuration', () => {
         const config: InitializerConfig = new InitializerConfig(structuredClone(document), new URL('https://initializer.example/project/config.json'));
 
-        expect(config.libraryApiBase).toBe('https://library.jmonkeyengine.org/');
+        expect(config.libraryApiBase).toBe('https://bknd01.jmonkeyengine.org/');
         expect(config.templateArchiveUrl.href).toBe('https://initializer.example/project/template.zip');
         expect(config.jmeVersion).toBe('3.10.0-beta2');
         expect(config.libJgliosPluginVersion).toBe('0.10');

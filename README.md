@@ -25,6 +25,37 @@ npm run build
 
 The static site is generated in `dist/`.
 
+## Agent skill and starter
+
+The site publishes these files with the initializer on each successful push to `master`.
+Pull requests and tagged releases also build and validate the files.
+
+| Path | Contents |
+| --- | --- |
+| `/ai/jmonkeyengine/SKILL.md` | Agent Skills entry point, directly readable over HTTP |
+| `/ai/jmonkeyengine-skill.zip` | Installable skill directory with research references |
+| `/ai/jmonkeyengine-starter.zip` | Rendered Gradle project with desktop, Android and iOS launchers |
+| `/ai/create-project.cjs` | Standalone Node.js 24 generator for custom targets and Library modules |
+| `/ai/manifest.json` | Relative download paths and SHA-256 checksums |
+
+On the site, open **Start with an AI agent** to copy a prompt with the skill
+URL. Agents that support [Agent Skills](https://agentskills.io/specification)
+can install the extracted `jmonkeyengine` directory using their own skill
+discovery mechanism. Other agents can follow the same Markdown via the prompt.
+Provide the initializer's manifest URL when installing from a preview host.
+
+The starter can be extracted without Node.js. Its iOS launcher uses ANGLE by
+default. The generated README explains how to select the legacy bindings.
+The headless generator uses the same configuration and template as the web form.
+Windows-enabled projects include `:platform-desktop:runWithProton` for Windows
+playtests on x86-64 Linux. The skill's
+[build and playtest reference](skills/jmonkeyengine/references/build-and-test.md)
+covers host requirements and verified bootstrap JDK downloads.
+
+```sh
+node create-project.cjs --output MyGame.zip --name "My Game" --platforms windows,linux
+```
+
 ## Embed
 
 ```html
