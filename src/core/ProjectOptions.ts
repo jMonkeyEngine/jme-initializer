@@ -28,12 +28,7 @@ export class ProjectOptions {
             throw new Error('Enter a valid Java package name.');
         }
 
-        const expandedPlatforms: string[] = [];
-        for (const platform of platforms) {
-            const values: string[] = platform === 'desktop'
-                ? config.platforms.filter(item => item.launcher === 'desktop').map(item => item.id) : [platform];
-            for (const value of values) if (!expandedPlatforms.includes(value)) expandedPlatforms.push(value);
-        }
+        const expandedPlatforms: string[] = ProjectOptions.expandPlatforms(config, platforms);
         if (expandedPlatforms.length === 0 || expandedPlatforms.some((value: string): boolean =>
             !config.platforms.some(item => item.id === value))) {
             throw new Error(`Select one of the configured platforms: ${config.platforms.map(item => item.name).join(', ')}.`);
@@ -123,6 +118,12 @@ export class ProjectOptions {
 
     public directoryName(): string {
         return this.gameName.replace(/[^A-Za-z0-9_-]/g, '');
+    }
+
+    public static expandPlatforms(config: InitializerConfig, platforms: readonly string[]): string[] {
+        return [...new Set(platforms.flatMap(platform => platform === 'desktop'
+            ? config.platforms.filter(item => item.launcher === 'desktop').map(item => item.id)
+            : [platform]))];
     }
 
     public static suggestedPackage(name: string): string {

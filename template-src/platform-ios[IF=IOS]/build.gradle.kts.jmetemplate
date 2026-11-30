@@ -13,9 +13,14 @@ iOS {
     bundleId.set("[GAME_PACKAGE]")
     appName.set("[GAME_NAME_FULL]")
     appIcon.set(rootProject.file("icon.png"))
-    assets.from(project(":app").file("src/main/resources"))
+    assets.from(rootProject.file("game-assets/src/main/assets"))
 }
+val useLegacyIos = providers.gradleProperty("jmeIosLegacy").map { it.toBooleanStrict() }.getOrElse([IOS_LEGACY_DEFAULT])
 dependencies {
     implementation(project(":app"))
+    if (useLegacyIos) {
+[IOS_LEGACY_ENGINE_DEPENDENCIES]
+    } else {
 [IOS_ENGINE_DEPENDENCIES]
+    }
 }

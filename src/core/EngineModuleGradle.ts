@@ -20,11 +20,11 @@ export class EngineModuleGradle {
         if (allocatorModule !== undefined) this.add(allocatorModule);
     }
 
-    public dependencies(target: string): string {
+    public dependencies(target: string, iosLegacy: boolean = this.options.iosLegacy): string {
         let result: string = '';
         for (const module of this.modules.filter((item: EngineModuleDefinition): boolean => item.target === target)) {
             const notation: string = `org.jmonkeyengine:${module.id}:${this.options.config.jmeVersion}`;
-            if (this.options.iosLegacy && module.id === this.options.config.iosLegacy.engineModuleId) {
+            if (iosLegacy && module.id === this.options.config.iosLegacy.engineModuleId) {
                 result += `    ${module.configuration}(${ModuleGradle.quote(notation)}) {\n`;
                 for (const excluded of this.options.config.iosLegacy.excludedModules) {
                     result += `        exclude(group = ${ModuleGradle.quote(this.options.config.iosLegacy.group)}, module = ${ModuleGradle.quote(excluded)})\n`;

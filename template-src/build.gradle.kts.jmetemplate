@@ -2,6 +2,10 @@ plugins { base }
 allprojects {
     group = "[GAME_PACKAGE]"
     version = "1.0.0"
+    tasks.withType<org.gradle.api.tasks.bundling.AbstractArchiveTask>().configureEach {
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
     configurations.configureEach {
         resolutionStrategy.eachDependency {
             // Auxiliary libraries such as drako have independent release versions.

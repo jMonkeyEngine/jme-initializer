@@ -2,20 +2,56 @@
 
 jMonkeyEngine [JME_VERSION], Java [JAVA_VERSION].
 
-`app` contains shared game code and assets. Each `platform-*` module contains only its launcher.
+`app` contains shared game code. Put models, textures, and sounds under
+`game-assets/src/main/assets/` and refer to them by their relative asset paths.
+Each `platform-*` module contains its launcher and platform configuration.
 
 ## Prerequisites
 
-Install JDK 21 to run Gradle (this is separate from the selected game Java version).
-Foojay automatically downloads the selected compilation/runtime toolchains when absent.
-No JDK is bundled with this ZIP.
+Use a compatible host JDK to start the Gradle wrapper. JDK 21 is the recommended
+baseline. Set `JAVA_HOME` and check `./gradlew --version` on macOS/Linux or
+`.\gradlew.bat --version` in PowerShell. If you need a JDK, use a verified
+[Temurin 21 archive](https://adoptium.net/temurin/releases/?version=21).
+Once Gradle starts, Foojay provisions the selected compilation and runtime toolchains.
 
 [IF=DESKTOP]## Desktop
 
-`./gradlew :platform-desktop:run`
+Use `./gradlew :platform-desktop:run` on macOS/Linux and
+`.\gradlew.bat :platform-desktop:run` on Windows.
 
-Use `:platform-desktop:installDist` or `:platform-desktop:distZip` for a distribution.
-Build distributions on their target OS. macOS requires `-XstartOnFirstThread`, already configured.
+Use `:app:jar :platform-desktop:jar` for JVM artifacts on any of these hosts.
+Use `:platform-desktop:installDist` or `:platform-desktop:distZip` on the target OS
+for a distribution. The macOS launcher sets `-XstartOnFirstThread`. Linux playtests
+on Windows can use a WSL 2 distribution with working WSLg.
+[IF=WINDOWS]
+To build and test the Windows launcher from x86-64 Linux, run
+`./gradlew :platform-desktop:runWithProton`. The task downloads UMU Launcher and
+the matching Windows Java runtime and verifies their SHA-256 hashes. It uses
+an isolated prefix under `platform-desktop/build/proton`. Install the
+[UMU host dependencies](https://github.com/Open-Wine-Components/umu-launcher#requirements)
+and run it in a graphical session. The first run may also download Proton and
+the Steam runtime.
+[/IF=WINDOWS]
+
+### Desktop release
+
+```sh
+./gradlew :platform-desktop:releaseDesktop -PjmeReleaseProfile=standalone -PjmeReleaseTarget=linux-x64
+./gradlew :platform-desktop:releaseDesktop -PjmeReleaseProfile=steam -PjmeReleaseTarget=windows-x64
+```
+
+Replace `./gradlew` with `.\gradlew.bat` in PowerShell. Output goes to
+`platform-desktop/build/releases/<profile>/<target>/`. Conveyor bundles Java.
+Choose `windows-x64`, `linux-x64`, `linux-arm64`, `macos-x64`, or `macos-arm64`
+for an enabled desktop platform. Standalone also offers `linux-proton-x64`
+when Windows is enabled. Run `./play` for standalone Linux exports. Steam uses
+the platform's generated executable and its own selected runtime.
+
+`:platform-desktop:stageDesktopRelease` prepares the inputs without invoking Conveyor.
+Desktop game data is split into deterministic JARs by directory, separate
+from the game's code. Keep `jmeAssetBuckets` and asset paths stable between
+patch releases. Read the [release guide](https://start.jmonkeyengine.org/ai/jmonkeyengine/references/release.md)
+for Conveyor licensing, signing, native libraries, and Steam deployment.
 [/IF=DESKTOP]
 
 [IF=ANDROID]## Android
@@ -24,6 +60,12 @@ Install Android SDK platform [ANDROID_COMPILE_SDK] and matching Build Tools. Set
 in an untracked `local.properties`.
 
 `./gradlew :platform-android:assembleDebug`
+
+Building the APK needs the SDK. Running the APK needs an Android Emulator with an
+installed virtual device or an authorized physical device visible to `adb devices -l`.
+The ordinary APK ships the shared data in its Android `assets/` directory.
+For Google Play, use `:platform-android:bundleRelease -PjmePlayAssets=true` to
+put it in the install-time `game_assets` pack separate from the base module.
 
 This template targets API [ANDROID_TARGET_SDK] with minSdk [ANDROID_MIN_SDK]. Java 25 is desktop-only.
 Keep shared code within Android's available APIs.
@@ -34,15 +76,19 @@ can also be run directly.
 
 [IF=IOS]## iOS
 
-Requires macOS with Xcode, its command-line tools, and an installed iOS Simulator runtime.
+Native application builds for both iOS backends require macOS with full Xcode and
+the iOS SDK. Simulator playtests also need an installed iOS Simulator runtime.
 libJGLIOS provisions its specialized GraalVM toolchain.
+It copies the shared game assets into the application bundle as resource files.
 
-`./gradlew :platform-ios:runIosDebugApp -PiosAppTarget=simulator`
+Use `:platform-ios:buildIosSimulatorApp` to build the simulator application and
+`./gradlew :platform-ios:runIosDebugApp -PiosAppTarget=simulator` to playtest it.
 
 Device builds and signing require your own Apple development team and provisioning configuration.
 The root `icon.png` is converted into the iOS AppIcon asset catalog by libJGLIOS.
-[IF=IOS_LEGACY]This project uses the legacy native OpenGL ES bindings instead of ANGLE.
-[/IF=IOS_LEGACY]
+[IF=IOS_LEGACY]The generated default uses the legacy native OpenGL ES bindings.
+[/IF=IOS_LEGACY]Set `jmeIosLegacy=true` in `gradle.properties` (or pass `-PjmeIosLegacy=true`) to use the
+legacy native OpenGL ES bindings. Set it to `false` to use ANGLE.
 See [libJGLIOS documentation](https://github.com/NostrGameEngine/libJGLIOS).
 [/IF=IOS]
 

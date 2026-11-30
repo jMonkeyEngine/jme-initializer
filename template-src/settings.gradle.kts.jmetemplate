@@ -17,3 +17,7 @@ dependencyResolutionManagement {
 rootProject.name = "[GAME_NAME]"
 include(":app")
 [PLATFORMS]
+[IF=ANDROID]if (providers.gradleProperty("jmePlayAssets").map { it.toBooleanStrict() }.getOrElse(false)) {
+    include(":game-assets")
+}
+[/IF=ANDROID]

@@ -1,0 +1,76 @@
+import java.nio.file.Files
+
+// Follow jme3-examples' Proton launch path with the Windows runtime matching this project's Java toolchain.
+def linuxX64 = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('linux') &&
+        System.getProperty('os.arch') in ['amd64', 'x86_64']
+def javaVersion = java.toolchain.languageVersion.map { it.asInt() }
+def umu = project.ext.jmeUmuArchive
+def downloadVerified = project.ext.jmeDownloadVerified
+def temurin = [
+        11: ['11.0.33.1+1', '030d00896d3f2c1078e9f7e958b8e5c98c3334d3f4c50276fced97f43e65db19'],
+        21: ['21.0.13.1+2', 'e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1'],
+        25: ['25.0.5.1+2', '3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25']
+]
+def toolsDir = layout.buildDirectory.dir('proton/tools')
+def prefix = layout.buildDirectory.dir('proton/prefix')
+
+def prepareProton = tasks.register('prepareWindowsProton') {
+    group = 'application'
+    description = 'Prepare the verified UMU Launcher and Windows Java runtime for the Proton test.'
+    inputs.property('javaVersion', javaVersion)
+    inputs.property('temurin', temurin.toString())
+    inputs.property('umuUrl', umu.url)
+    inputs.property('umuHash', umu.sha256)
+    outputs.dir(toolsDir)
+
+    doLast {
+        if (!linuxX64) throw new GradleException('The Proton test requires an x86-64 Linux host.')
+        def major = javaVersion.get()
+        def runtime = temurin[major]
+        if (runtime == null) throw new GradleException("No Windows Proton runtime is pinned for Java ${major}.")
+        def release = runtime[0]
+        def javaArchive = "OpenJDK${major}U-jre_x64_windows_hotspot_${release.replace('+', '_')}.zip"
+        def javaUrl = "https://github.com/adoptium/temurin${major}-binaries/releases/download/jdk-${release.replace('+', '%2B')}/${javaArchive}"
+        def javaZip = new File(temporaryDir, 'temurin.zip')
+        def umuTar = new File(temporaryDir, 'umu.tar')
+        downloadVerified(javaUrl, runtime[1], javaZip)
+        downloadVerified(umu.url, umu.sha256, umuTar)
+        project.sync { spec ->
+            spec.from(project.zipTree(javaZip))
+            spec.from(project.tarTree(umuTar)) { archive ->
+                archive.include('umu/umu-run')
+            }
+            spec.into(toolsDir.get().asFile)
+        }
+    }
+}
+
+tasks.register('runWithProton', Exec) {
+    group = 'application'
+    description = 'Build and run the Windows desktop launcher using Proton on x86-64 Linux.'
+    def runtimeClasspath = sourceSets.main.runtimeClasspath
+    if (linuxX64) dependsOn(tasks.named('classes'), runtimeClasspath, prepareProton)
+    workingDir = rootProject.projectDir
+
+    doFirst {
+        if (!linuxX64) throw new GradleException('The Proton test requires an x86-64 Linux host.')
+        def tools = toolsDir.get().asFile
+        def umuRun = new File(tools, 'umu/umu-run')
+        def javaExe = fileTree(tools).matching { include '*/bin/java.exe' }.singleFile
+        def winPath = { File file -> 'Z:' + file.absolutePath.replace('/', '\\') }
+        def classpath = runtimeClasspath.files.collect(winPath).join(';')
+        def winePrefix = prefix.get().asFile
+        Files.createDirectories(winePrefix.toPath())
+        environment 'WINEPREFIX', winePrefix.absolutePath
+        environment 'GAMEID', 'umu-default'
+        environment 'STORE', 'none'
+        environment 'PROTONPATH', providers.environmentVariable('PROTONPATH').getOrElse('UMU-Proton')
+        environment 'PROTON_VERB', 'waitforexitandrun'
+        environment 'STEAM_COMPAT_INSTALL_PATH', rootProject.projectDir.absolutePath
+        environment 'JAVA_HOME', winPath(javaExe.parentFile.parentFile)
+        environment 'JDK_HOME', winPath(javaExe.parentFile.parentFile)
+        commandLine 'python3', rootProject.file('gradle/libs/umu-cli.py'), umuRun.absolutePath, winPath(javaExe)
+        args application.applicationDefaultJvmArgs
+        args '-cp', classpath, application.mainClass.get()
+    }
+}

@@ -11,20 +11,24 @@ export interface GeneratedProject {
     readonly files: ReadonlyMap<string, Uint8Array>;
 }
 
-/** Loads the build-time template archive and creates a project wholly in-browser. */
+/** Creates a project from the build-time template archive. */
 export class InitializerZipService {
     private static readonly MAX_TEMPLATE_ENTRIES: number = 256;
     private static readonly MAX_TEMPLATE_BYTES: number = 16 * 1024 * 1024;
-    private readonly templateUrl: URL;
+    private static readonly ZIP_DATE: Date = new Date('1980-01-01T00:00:00Z');
+    private readonly template: URL | Uint8Array;
     private templatePromise: Promise<ArrayBuffer> | null = null;
 
-    public constructor(templateUrl: URL) {
-        this.templateUrl = templateUrl;
+    public constructor(template: URL | Uint8Array) {
+        this.template = template;
     }
 
     public async generate(options: ProjectOptions, modules: readonly LibraryModule[], gameIcon?: Uint8Array): Promise<GeneratedProject> {
         this.validateModules(options, modules);
-        const template: JSZip = await JSZip.loadAsync(await this.loadTemplate(), {createFolders: false, checkCRC32: true});
+        const template: JSZip = await JSZip.loadAsync(
+            this.template instanceof URL ? await this.loadTemplate(this.template) : this.template,
+            {createFolders: false, checkCRC32: true}
+        );
         const templateEntries: JSZipObject[] = Object.values(template.files).filter((entry: JSZipObject): boolean => !entry.dir);
         if (templateEntries.length > InitializerZipService.MAX_TEMPLATE_ENTRIES) throw new Error('The project template has too many entries.');
 
@@ -53,13 +57,18 @@ export class InitializerZipService {
             const result: Uint8Array = this.isText(entry.name) ? merger.mergeFileContents(bytes) : bytes;
             if (files.has(path)) throw new Error(`The project template produced duplicate path ${path}`);
             files.set(path, result);
-            output.file(path, result, {binary: true, unixPermissions: path === 'gradlew' ? 0o100755 : 0o100644, date: new Date(0)});
+            output.file(path, result, {
+                binary: true, unixPermissions: path === 'gradlew' ? 0o100755 : 0o100644,
+                date: InitializerZipService.ZIP_DATE, createFolders: false
+            });
         }
 
         if (gameIcon !== undefined) {
             InitializerZipService.validateGameIcon(gameIcon);
             files.set('icon.png', gameIcon);
-            output.file('icon.png', gameIcon, {binary: true, unixPermissions: 0o100644, date: new Date(0)});
+            output.file('icon.png', gameIcon, {
+                binary: true, unixPermissions: 0o100644, date: InitializerZipService.ZIP_DATE, createFolders: false
+            });
         }
 
         for (const module of modules) {
@@ -68,7 +77,9 @@ export class InitializerZipService {
             const path: string = `gradle/library-snippets/${identifier}.txt`;
             const bytes: Uint8Array = new TextEncoder().encode(module.gradleSnippet ?? '');
             files.set(path, bytes);
-            output.file(path, bytes, {binary: true, unixPermissions: 0o100644, date: new Date(0)});
+            output.file(path, bytes, {
+                binary: true, unixPermissions: 0o100644, date: InitializerZipService.ZIP_DATE, createFolders: false
+            });
         }
 
         const blob: Blob = await output.generateAsync({
@@ -88,9 +99,9 @@ export class InitializerZipService {
         return preview;
     }
 
-    private async loadTemplate(): Promise<ArrayBuffer> {
+    private async loadTemplate(templateUrl: URL): Promise<ArrayBuffer> {
         if (this.templatePromise === null) {
-            this.templatePromise = fetch(this.templateUrl, {cache: 'no-cache'}).then(async (response: Response): Promise<ArrayBuffer> => {
+            this.templatePromise = fetch(templateUrl, {cache: 'no-cache'}).then(async (response: Response): Promise<ArrayBuffer> => {
                 if (!response.ok) throw new Error('The project template could not be loaded.');
                 return response.arrayBuffer();
             }).catch((failure: unknown): never => {
@@ -124,7 +135,9 @@ export class InitializerZipService {
             [MergeField.APP_ENGINE_DEPENDENCIES, engineModuleGradle.dependencies('app')],
             [MergeField.DESKTOP_ENGINE_DEPENDENCIES, engineModuleGradle.dependencies('desktop')],
             [MergeField.ANDROID_ENGINE_DEPENDENCIES, engineModuleGradle.dependencies('android')],
-            [MergeField.IOS_ENGINE_DEPENDENCIES, engineModuleGradle.dependencies('ios')],
+            [MergeField.IOS_ENGINE_DEPENDENCIES, engineModuleGradle.dependencies('ios', false).replace(/^ {4}/gm, '        ')],
+            [MergeField.IOS_LEGACY_ENGINE_DEPENDENCIES, engineModuleGradle.dependencies('ios', true).replace(/^ {4}/gm, '        ')],
+            [MergeField.IOS_LEGACY_DEFAULT, String(options.iosLegacy)],
             [MergeField.LIBJGLIOS_PLUGIN_VERSION, options.config.libJgliosPluginVersion],
             [MergeField.NATIVE_IMAGE_PLUGIN_VERSION, options.config.nativeImagePluginVersion],
             [MergeField.FOOJAY_RESOLVER_VERSION, options.config.foojayResolverVersion],

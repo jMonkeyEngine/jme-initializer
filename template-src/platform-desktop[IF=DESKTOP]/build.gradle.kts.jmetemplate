@@ -13,3 +13,8 @@ dependencies {
     implementation(project(":app"))
 [DESKTOP_ENGINE_DEPENDENCIES]
 }
+apply(from = rootProject.file("gradle/libs/desktop-assets.gradle"))
+apply(from = rootProject.file("gradle/libs/verified-download.gradle"))
+apply(from = rootProject.file("gradle/libs/desktop-release.gradle"))
+[IF=WINDOWS]apply(from = rootProject.file("gradle/libs/windows-proton.gradle"))
+[/IF=WINDOWS]

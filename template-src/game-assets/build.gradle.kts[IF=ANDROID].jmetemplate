@@ -1,0 +1,8 @@
+plugins { id("com.android.asset-pack") version "[ANDROID_GRADLE_PLUGIN_VERSION]" }
+
+assetPack {
+    packName.set("game_assets")
+    dynamicDelivery {
+        deliveryType.set("install-time")
+    }
+}

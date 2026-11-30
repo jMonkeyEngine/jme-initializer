@@ -1,0 +1,58 @@
+import java.time.LocalDateTime
+import java.util.zip.CheckedInputStream
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+def assets = rootProject.file('game-assets/src/main/assets')
+def packs = layout.buildDirectory.dir('game-asset-packs')
+def buckets = providers.gradleProperty('jmeAssetBuckets').map { it.toInteger() }.orElse(16)
+def buildPacks = tasks.register('packGameAssets') {
+    group = 'build'
+    description = 'Build stable resource-only JARs for the desktop launcher and releases.'
+    inputs.files(project.fileTree(assets)).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property('buckets', buckets)
+    outputs.dir(packs)
+
+    doLast {
+        int count = buckets.get()
+        if (count < 1 || count > 256) throw new GradleException('jmeAssetBuckets must be between 1 and 256.')
+        Map<String, File> files = new TreeMap<>()
+        project.fileTree(assets).visit { item ->
+            if (!item.directory) files.put(item.relativePath.pathString, item.file)
+        }
+        def groups = files.entrySet().groupBy { entry ->
+            String path = entry.key
+            int slash = path.lastIndexOf('/')
+            String directory = slash < 0 ? '' : path.substring(0, slash)
+            Math.floorMod(directory.hashCode(), count)
+        }
+        File staging = new File(temporaryDir, 'packs')
+        project.delete(staging)
+        staging.mkdirs()
+        groups.each { bucket, entries ->
+            File archive = new File(staging, String.format(Locale.ROOT, 'game-assets-%03d.jar', bucket))
+            archive.withOutputStream { output ->
+                new ZipOutputStream(output).withCloseable { zip ->
+                    entries.each { resource ->
+                        def entry = new ZipEntry(resource.key)
+                        entry.timeLocal = LocalDateTime.of(1980, 1, 2, 0, 0)
+                        entry.method = ZipEntry.STORED
+                        entry.size = resource.value.length()
+                        def crc = new CRC32()
+                        new CheckedInputStream(new BufferedInputStream(new FileInputStream(resource.value)), crc).withCloseable {
+                            it.transferTo(OutputStream.nullOutputStream())
+                        }
+                        entry.crc = crc.value
+                        zip.putNextEntry(entry)
+                        resource.value.withInputStream { it.transferTo(zip) }
+                        zip.closeEntry()
+                    }
+                }
+            }
+        }
+        project.sync { spec -> spec.from(staging); spec.into(packs.get().asFile) }
+    }
+}
+
+dependencies.add('runtimeOnly', files(packs.map { it.asFileTree.matching { include '*.jar' } }).builtBy(buildPacks))
