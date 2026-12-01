@@ -453,5 +453,38 @@ root=$(pwd -P)
             throw failure
         }
         logger.lifecycle("Desktop release written to ${output}")
+        if (mac) {
+            File releasedApp = new File(output, macApp.name)
+            boolean builtOnMac = hostPlatform == 'mac'
+            String appPath = builtOnMac ? releasedApp.absolutePath : "./${releasedApp.name}"
+            String location = builtOnMac ? "Bundle written to ${releasedApp.absolutePath}" :
+                "Transfer ${releasedApp.absolutePath} to a Mac, preserving permissions and symlinks. Run the commands from the bundle's parent directory."
+            logger.lifecycle("""
+macOS notarization for distribution outside the Mac App Store
+${location}
+
+On a Mac with Xcode, sign the bundled JVM, native code and outer app from the
+inside out with Developer ID Application, Hardened Runtime and a secure timestamp.
+Verify that the signed JVM can start and load the game's native libraries.
+See https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac/
+
+Save notarization credentials once in your Mac keychain.
+  xcrun notarytool store-credentials game-notary
+
+After signing, verify and submit the bundle.
+  app=${quoteShell(appPath)}
+  codesign --verify --deep --strict "\$app"
+  ditto -c -k --keepParent "\$app" "\${app%.app}-notary.zip"
+  xcrun notarytool submit "\${app%.app}-notary.zip" --keychain-profile game-notary --wait
+
+After Apple returns Accepted, staple the ticket to the app and create the distribution ZIP.
+  xcrun stapler staple "\$app"
+  xcrun stapler validate "\$app"
+  ditto -c -k --keepParent "\$app" "\${app%.app}.zip"
+
+Test the finished ZIP on a Mac with Gatekeeper enabled before distributing it.
+See https://developer.apple.com/documentation/security/customizing-the-notarization-workflow
+""".strip())
+        }
     }
 }
