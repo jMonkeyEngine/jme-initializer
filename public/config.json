@@ -89,7 +89,7 @@
         {"id": "jme3-jbullet", "name": "JBullet", "description": "Rigid-body physics integration using the pure-Java JBullet backend.", "selectedByDefault": true},
         {"id": "jme3-networking", "name": "Networking", "description": "SpiderMonkey client/server networking, message serialization and hosted services.", "selectedByDefault": true},
         {"id": "jme3-niftygui", "name": "Nifty GUI", "description": "Integration between jMonkeyEngine and the Nifty GUI toolkit.", "selectedByDefault": true},
-        {"id": "jme3-plugins", "name": "Additional engine plugins", "description": "Extends the core engine with integrations such as model and image loaders and material exporters. Some plugins use third-party libraries.", "selectedByDefault": true},
+        {"id": "jme3-plugins", "name": "Additional engine plugins", "description": "Optional extensions to the core engine. Some plugins use third-party libraries.", "selectedByDefault": true},
         {"id": "jme3-terrain", "name": "Terrain", "description": "Terrain rendering, level-of-detail control, height maps and terrain utilities.", "selectedByDefault": true},
         {"id": "jme3-testdata", "name": "Test Data", "description": "Assets used by jMonkeyEngine examples and tests. Useful for prototyping, but not intended for production distribution.", "configuration": "runtimeOnly"},
         {"id": "jme3-awt-dialogs", "name": "AWT Settings Launcher", "description": "Shows the desktop settings dialog before launch and provides AWT-based error dialogs.", "target": "desktop", "platforms": ["windows", "linux"], "profiles": ["AWT_SETTINGS"]}
