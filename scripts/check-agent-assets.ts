@@ -54,6 +54,8 @@ try {
     const linuxOnly = await JSZip.loadAsync(await readFile(linux), {checkCRC32: true});
     assert.equal(linuxOnly.file('gradle/libs/windows-proton.gradle'), null);
     assert.doesNotMatch(await linuxOnly.file('platform-desktop/build.gradle.kts')!.async('string'), /windows-proton/);
+    assert.match(await linuxOnly.file('platform-desktop/build.gradle.kts')!.async('string'), /JavaLanguageVersion\.of\(25\)/);
+    assert.match(await starter.file('platform-desktop/build.gradle.kts')!.async('string'), /JavaLanguageVersion\.of\(11\)/);
 } finally {
     await rm(temporary, {recursive: true, force: true});
 }

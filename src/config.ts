@@ -219,8 +219,9 @@ export class InitializerConfig {
         return result;
     }
 
-    public recommendedJavaVersion(): JavaVersionDefinition {
-        return this.javaVersions.find((item: JavaVersionDefinition): boolean => item.recommended) as JavaVersionDefinition;
+    public recommendedJavaVersion(platforms: readonly string[] = []): JavaVersionDefinition | undefined {
+        const supported = this.javaVersions.filter(item => platforms.every(platform => item.platforms.includes(platform)));
+        return supported.find(item => item.recommended) ?? supported[0];
     }
 
     public recommendedRenderer(): RendererDefinition {

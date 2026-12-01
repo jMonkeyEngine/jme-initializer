@@ -45,8 +45,9 @@ export async function createProject(document: unknown, archive: Uint8Array): Pro
     const modules = list(values['library-modules']).map(id => /^\d+$/.test(id) ? Number(id) : NaN);
     const coreModules = values['core-modules'] === undefined
         ? defaultCoreModules(config.coreModules, expandedPlatforms) : list(values['core-modules']);
-    const options = new ProjectOptions(config, values.name ?? 'My Game', values.package ?? '', expandedPlatforms,
-        values.java === undefined ? config.recommendedJavaVersion().version : Number(values.java),
+    const java = values.java === undefined ? config.recommendedJavaVersion(expandedPlatforms)?.version : Number(values.java);
+    if (java === undefined) throw new Error('No Java version supports all requested platforms.');
+    const options = new ProjectOptions(config, values.name ?? 'My Game', values.package ?? '', expandedPlatforms, java,
         values.renderer ?? config.recommendedRenderer().id, modules, coreModules,
         values.allocator ?? config.recommendedAllocator().id, values['ios-legacy'] ?? false);
     const selected = await new CatalogClient(config.libraryApiBase).selected(options, AbortSignal.timeout(30000));

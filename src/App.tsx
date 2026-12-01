@@ -89,7 +89,7 @@ export function App({configuration}: {configuration: InitializerConfig}): ReactE
     const [packageName, setPackageName] = useState<string>(suggestedPackage('My Game'));
     const [packageEdited, setPackageEdited] = useState<boolean>(false);
     const [platforms, setPlatforms] = useState<string[]>(defaultPlatforms);
-    const [javaVersion, setJavaVersion] = useState<number>(configuration.recommendedJavaVersion().version);
+    const [javaVersion, setJavaVersion] = useState<number>(configuration.recommendedJavaVersion(defaultPlatforms)!.version);
     const [renderer, setRenderer] = useState<string>(configuration.recommendedRenderer().id);
     const [coreModules, setCoreModules] = useState<string[]>(defaultCoreModules(configuration.coreModules, defaultPlatforms));
     const [allocator, setAllocator] = useState<string>(configuration.recommendedAllocator().id);
@@ -166,7 +166,7 @@ export function App({configuration}: {configuration: InitializerConfig}): ReactE
         setNotice(removed > 0 ? `${removed} selected module(s) disabled because they do not support all selected platforms.` : '');
         setSelected(keptCommunity); setCoreModules(keptCore); setPlatforms(next);
         if (!supportsJavaVersion(configuration, javaVersion, next)) {
-            const replacement: JavaVersionDefinition | undefined = configuration.javaVersions.find(value => supportsJavaVersion(configuration, value.version, next));
+            const replacement = configuration.recommendedJavaVersion(next);
             if (replacement !== undefined) setJavaVersion(replacement.version);
         }
         if (!supportsRenderer(configuration, renderer, next)) {

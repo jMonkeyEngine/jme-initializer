@@ -16,7 +16,8 @@ describe('InitializerConfig', () => {
         expect(config.templateArchiveUrl.href).toBe('https://initializer.example/project/template.zip');
         expect(config.jmeVersion).toBe('3.10.0-beta2');
         expect(config.libJgliosPluginVersion).toBe('0.10');
-        expect(config.recommendedJavaVersion().version).toBe(11);
+        expect(config.recommendedJavaVersion(['windows', 'linux', 'macos'])?.version).toBe(25);
+        expect(config.recommendedJavaVersion(['windows', 'android', 'ios'])?.version).toBe(11);
         expect(config.recommendedRenderer().id).toBe('GLES3');
         expect(config.recommendedAllocator().id).toBe('safer');
         expect(config.coreModule('jme3-effects').selectedByDefault).toBe(true);
