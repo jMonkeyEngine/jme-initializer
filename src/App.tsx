@@ -304,7 +304,7 @@ export function App({configurations}: {configurations: InitializerVersionSet}): 
                 </div>
                 <div className="module-column">
                     <section className="panel core-modules-panel"><div className="library-heading"><h2><span>05</span> Core modules</h2><span className="selection-count">{coreModules.length} selected</span></div>
-                        <p className="help">Optional jMonkeyEngine modules.</p>
+                        <p className="help">Add features to the core engine. Some modules include third-party dependencies.</p>
                         <div className="core-module-list">{configuration.coreModules.map((module: EngineModuleDefinition) => {
                             const enabled: boolean = supportsCoreModule(module, platforms);
                             return <CoreModuleCard key={module.id} module={module} enabled={enabled} selected={coreModules.includes(module.id)}
