@@ -2,10 +2,17 @@
 
 A client-side TypeScript initializer that generates downloadable jMonkeyEngine projects in the browser.
 
-`template-src/` contains the project templates. Runtime options are defined in
-`public/config.json`; the checked-in JSON is the single source of truth for engine
-and plugin versions, platform compatibility, Java versions, renderers, core modules,
-native allocators and defaults.
+`public/config.json` lists the available jMonkeyEngine releases under `versions`
+and selects the initial release with `defaultVersion`. Each release points to a
+profile containing its platform, Java, renderer, module, allocator, catalog and
+plugin settings. The browser reloads these settings when you select a release.
+The Native Image plugin follows the engine release unless the profile pins it.
+Use a release's `moduleVersions` for engine modules published on their own version.
+
+The `default` template builds from `template-src/` into `public/template.zip`.
+To give a profile or an individual release its own template, set its `template`
+to an ID and put the complete template in `template-versions/<id>/`. The build
+packs it as `public/templates/<id>.zip` and embeds it in the headless generator.
 
 Selectable core modules are data-driven. Add an entry with `id`, `name` and
 `description`; `platforms` is optional and defaults to every platform. Required
@@ -20,10 +27,12 @@ whenever the project is built.
 
 ```sh
 npm ci
-npm run build
+AGENT_SITE_URL=https://start.jmonkeyengine.org npm run build
 ```
 
-The static site is generated in `dist/`.
+The static site is generated in `dist/`. The public URL defaults to `siteUrl`
+in `public/config.json`. Set `AGENT_SITE_URL` to an HTTPS base URL, including
+any deployment path, to override it for one build.
 
 ## Agent skill and starter
 
@@ -32,16 +41,19 @@ Pull requests and tagged releases also build and validate the files.
 
 | Path | Contents |
 | --- | --- |
-| `/ai/jmonkeyengine/SKILL.md` | Agent Skills entry point, directly readable over HTTP |
+| `/ai/jmonkeyengine/SKILL.md` | Agent Skills entry point with absolute HTTPS links to the web references and release manifest |
 | `/ai/jmonkeyengine-skill.zip` | Installable skill directory with research references |
-| `/ai/jmonkeyengine-starter.zip` | Rendered Gradle project with desktop, Android and iOS launchers |
+| `/ai/jmonkeyengine-starter.zip` | Rendered starter for the default engine release |
+| `/ai/jmonkeyengine-starter-<version>.zip` | Rendered starter for a specific engine release with its supported launchers |
 | `/ai/create-project.cjs` | Standalone Node.js 24 generator for custom targets and Library modules |
-| `/ai/manifest.json` | Relative download paths and SHA-256 checksums |
+| `/ai/manifest.json` | Engine releases, default release, relative download paths and SHA-256 checksums |
 
-Agents that support [Agent Skills](https://agentskills.io/specification)
-can install the extracted `jmonkeyengine` directory using their own skill
-discovery mechanism. Agents can also read the published Markdown directly.
-Provide the initializer's manifest URL when installing from a preview host.
+Agents that support [Agent Skills](https://agentskills.io/specification) can
+install the extracted `jmonkeyengine` directory using their own skill discovery
+mechanism. The ZIP keeps relative links between its bundled references. Agents
+can also read the published Markdown directly. Its absolute links use the
+configured public site URL or the build override. Provide the preview
+initializer's manifest URL when installing its ZIP.
 
 The starter can be extracted without Node.js. Its iOS launcher uses ANGLE by
 default. The generated README explains how to select the legacy bindings.
@@ -52,11 +64,11 @@ playtests on x86-64 Linux. The skill's
 covers host requirements and verified bootstrap JDK downloads.
 
 ```sh
-node create-project.cjs --output MyGame.zip --name "My Game" --platforms windows,linux
+node create-project.cjs --output MyGame.zip --name "My Game" --jme-version 3.10.0-beta3 --platforms windows,linux
 ```
 
 ## Embed
 
 ```html
-<script src="https://jmestart.rblb.it/embed.js"></script>
+<script src="https://start.jmonkeyengine.org/embed.js"></script>
 ```

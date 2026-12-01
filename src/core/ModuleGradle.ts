@@ -1,3 +1,4 @@
+import type {InitializerConfig} from '../config';
 import type {ArtifactCoordinate, LibraryModule} from './types';
 
 class Dependency {
@@ -21,10 +22,7 @@ export class ModuleGradle {
     private readonly jitpack: Set<string> = new Set();
     private readonly dependencyMap: Map<string, Dependency> = new Map();
     private readonly sharedEngineModules: Set<string> = new Set();
-    private readonly jmeVersion: string;
-
-    public constructor(modules: readonly LibraryModule[], jmeVersion: string) {
-        this.jmeVersion = jmeVersion;
+    public constructor(modules: readonly LibraryModule[], config: InitializerConfig) {
         for (const module of modules) {
             const exclusions: Set<string> = new Set(['org.jmonkeyengine']);
             for (const dependency of module.engineDependencies ?? []) {
@@ -33,7 +31,7 @@ export class ModuleGradle {
                 exclusions.add(group);
                 if (group === 'org.jmonkeyengine' && !ModuleGradle.PLATFORM_ENGINE_MODULES.has(artifact)
                     && !['jme3-core', 'jme3-effects', 'jme3-plugins'].includes(artifact)) {
-                    this.sharedEngineModules.add(`${group}:${artifact}:${this.jmeVersion}`);
+                    this.sharedEngineModules.add(`${group}:${artifact}:${config.engineModuleVersion(artifact)}`);
                 }
             }
             const roots: ArtifactCoordinate[] = [...(module.artifacts ?? [])];

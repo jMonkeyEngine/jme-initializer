@@ -11,7 +11,7 @@ allprojects {
             // Auxiliary libraries such as drako have independent release versions.
             if (requested.group == "org.jmonkeyengine" && requested.name.startsWith("jme3-")
                     && requested.name != "jme3-android-native") {
-                useVersion("[JME_VERSION]")
+                useVersion([JME_VERSION_EXPRESSION])
                 because("All engine modules must use the selected jMonkeyEngine release")
             }
         }

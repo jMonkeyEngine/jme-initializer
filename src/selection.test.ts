@@ -10,7 +10,8 @@ let config: InitializerConfig;
 
 beforeAll(async () => {
     const document: unknown = JSON.parse(await readFile(new URL('../public/config.json', import.meta.url), 'utf8'));
-    config = new InitializerConfig(document, new URL('https://initializer.example/config.json'));
+    const {defaultVersion, versions} = InitializerConfig.parse(document, new URL('https://initializer.example/config.json'));
+    config = versions.get(defaultVersion)!;
 });
 
 test('renderer and Java choices respect the platform matrix', () => {

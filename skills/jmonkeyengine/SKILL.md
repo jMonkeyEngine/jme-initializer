@@ -18,14 +18,14 @@ Use the release configuration for supported platforms, Java versions, renderer c
 
 ## Start the project
 
-When reading this skill online, resolve `../manifest.json` relative to the URL of this file. For an installed skill, use the manifest URL supplied by the user or resolve `ai/manifest.json` from the initializer deployment that published the skill. Resolve the artifact URLs relative to the manifest. It lists the rendered starter ZIP, a standalone headless generator, configuration and SHA-256 hashes. Use files from the same release and verify hashes before extracting or running downloads.
+When reading this skill on the initializer website, use its [release manifest](../manifest.json). For an installed skill, use the manifest URL supplied by the user or resolve `ai/manifest.json` from the initializer deployment that published the skill. Resolve the artifact URLs relative to the manifest. It lists the rendered starter ZIP, a standalone headless generator, configuration and SHA-256 hashes. Use files from the same release and verify hashes before extracting or running downloads.
 
-1. Download and extract the rendered starter (`artifacts.project`) into a new directory. It contains shared code in `app`, a Gradle wrapper, and every launcher supported by that release. Use `curl -fL -o starter.zip URL` and `unzip starter.zip -d MyGame` on macOS/Linux. In PowerShell use `curl.exe -fL -o starter.zip URL` and `Expand-Archive -LiteralPath starter.zip -DestinationPath MyGame`.
+1. Use the engine version requested by the developer, or use the manifest's `defaultVersion`. Download and extract the matching entry in `starters` into a new directory. The default starter is also available as `artifacts.project`. A starter contains shared code in `app`, a Gradle wrapper, and every launcher supported by that engine profile. Use `curl -fL -o starter.zip URL` and `unzip starter.zip -d MyGame` on macOS/Linux. In PowerShell use `curl.exe -fL -o starter.zip URL` and `Expand-Archive -LiteralPath starter.zip -DestinationPath MyGame`.
 2. In `settings.gradle.kts`, comment out the `include(":platform-…")` lines for unwanted launchers. Restore an include to re-enable it. Always include `:app`. Keep `:platform-desktop` if any desktop OS is selected. To enforce a subset of desktop OSes, update the allowed IDs in `DesktopLauncher.java` and `gradle/libs/desktop-release.gradle`. Disable mobile includes for a desktop-only build so Gradle skips mobile plugin configuration. Use `jmeIosLegacy=true` or `false` in `gradle.properties` for the iOS backend.
-3. For a new project with a custom name, package, targets or Library modules, use `artifacts.generator` to render a customized ZIP from the same engine and template release. Use it before editing, or generate into a scratch directory and review a diff before bringing changes into an existing game.
+3. For a new project with a custom name, package, targets or Library modules, use `artifacts.generator` to render a customized ZIP. Pass `--jme-version` for the selected release when it differs from the default. Use the generator before editing, or generate into a scratch directory and review a diff before bringing changes into an existing game.
 
 ```text
-node create-project.cjs --output SpaceGame.zip --name "Space Game" --package org.example.space --platforms windows,linux
+node create-project.cjs --output SpaceGame.zip --name "Space Game" --package org.example.space --jme-version 3.10.0-beta3 --platforms windows,linux
 node create-project.cjs --help
 ```
 

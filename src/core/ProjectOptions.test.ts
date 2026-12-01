@@ -10,7 +10,8 @@ let config: InitializerConfig;
 
 beforeAll(async () => {
     const document: unknown = JSON.parse(await readFile(new URL('../../public/config.json', import.meta.url), 'utf8'));
-    config = new InitializerConfig(document, new URL('https://initializer.example/config.json'));
+    const {defaultVersion, versions} = InitializerConfig.parse(document, new URL('https://initializer.example/config.json'));
+    config = versions.get(defaultVersion)!;
 });
 
 describe('ProjectOptions', () => {
@@ -38,9 +39,9 @@ describe('ProjectOptions', () => {
             ['jme3-effects'], 'safer', true);
         const gradle = new EngineModuleGradle(options);
 
-        expect(gradle.dependencies('app')).toContain('jme3-core:3.10.0-beta2');
-        expect(gradle.dependencies('app')).toContain('jme3-effects:3.10.0-beta2');
-        expect(gradle.dependencies('app')).toContain('jme3-saferallocator:3.10.0-beta2');
+        expect(gradle.dependencies('app')).toContain(`jme3-core:${config.jmeVersion}`);
+        expect(gradle.dependencies('app')).toContain(`jme3-effects:${config.jmeVersion}`);
+        expect(gradle.dependencies('app')).toContain(`jme3-saferallocator:${config.jmeVersion}`);
         expect(gradle.dependencies('ios')).toContain('exclude(group = "org.ngengine", module = "libjglios-angle-ios")');
         expect(gradle.dependencies('ios')).toContain('org.ngengine:libjglios-legacy-core-ios:0.10');
         expect(gradle.dependencies('ios')).toContain('org.ngengine:libjglios-sdl3-ios:0.10');
@@ -65,11 +66,11 @@ describe('ModuleGradle', () => {
             recommendedRuntimeDependencies: [{groupId: 'com.example', artifactId: 'native', version: '1.0', classifier: 'natives-linux'}],
             dependencies: [{groupId: 'another.group', artifactId: 'transitive', registry: 'GITHUB_PACKAGES', registryOwner: 'other', registryRepository: 'repo'}]
         };
-        const gradle: ModuleGradle = new ModuleGradle([module], config.jmeVersion);
+        const gradle: ModuleGradle = new ModuleGradle([module], config);
         expect(gradle.repositories()).toContain('https://maven.pkg.github.com/author/project');
         expect(gradle.repositories()).toContain('includeGroup("com.github.author")');
         expect(gradle.dependencies()).toContain('runtimeOnly("com.example:native:1.0:natives-linux")');
-        expect(gradle.dependencies()).toContain('org.jmonkeyengine:jme3-terrain:3.10.0-beta2');
+        expect(gradle.dependencies()).toContain(`org.jmonkeyengine:jme3-terrain:${config.jmeVersion}`);
         expect(gradle.dependencies()).not.toContain('jme3-desktop');
         expect(ModuleGradle.quote('$value"')).toBe('"\\$value\\""');
     });

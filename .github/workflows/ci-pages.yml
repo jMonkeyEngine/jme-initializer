@@ -49,12 +49,8 @@ jobs:
       - name: Type-check, test, and build
         run: npm run check
 
-      - name: Verify deterministic template archive
-        shell: bash
-        run: |
-          cp public/template.zip "${RUNNER_TEMP}/template.zip"
-          npm run build:template
-          cmp "${RUNNER_TEMP}/template.zip" public/template.zip
+      - name: Verify deterministic template archives
+        run: npm run build:template -- --verify
 
       - name: Upload GitHub Pages artifact
         if: steps.pages.outcome == 'success'

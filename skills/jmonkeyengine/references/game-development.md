@@ -1,6 +1,6 @@
 # Structure and develop a jMonkeyEngine game
 
-Use this guide for gameplay, scene, asset, rendering, and UI work. Engine source links target the initializer's jMonkeyEngine `3.10.0-beta2` baseline. For an existing game, verify APIs against its resolved engine and module versions. Write code, comments, documentation, menus, and default player-facing strings in English.
+Use this guide for gameplay, scene, asset, rendering, and UI work. Engine source links pin jMonkeyEngine `3.10.0-beta2`. Verify APIs against the project's resolved engine and module versions. Write code, comments, documentation, menus, and default player-facing strings in English.
 
 ## Readable Java and focused tests
 

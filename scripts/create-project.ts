@@ -6,9 +6,10 @@ import {InitializerZipService} from '../src/core/InitializerZipService';
 import {ProjectOptions} from '../src/core/ProjectOptions';
 import {defaultCoreModules} from '../src/selection';
 
-const help = `Usage: node create-project.mjs --output project.zip [options]
+const help = `Usage: node create-project.cjs --output project.zip [options]
   --name NAME                  Project name (default: My Game)
   --package PACKAGE             Java package (default: derived from name)
+  --jme-version VERSION         jMonkeyEngine version (default: configured release)
   --platforms IDS               Comma-separated IDs (default: all configured platforms)
   --ios-legacy                  Use the legacy native OpenGL ES bindings for iOS
   --java VERSION                Java version (default: recommended)
@@ -23,11 +24,11 @@ function list(value: string | undefined): string[] {
     return value === undefined || value === '' ? [] : value.split(',').map(item => item.trim());
 }
 
-export async function createProject(document: unknown, archive: Uint8Array): Promise<void> {
+export async function createProject(document: unknown, templates: Readonly<Record<string, Uint8Array>>): Promise<void> {
     const {values} = parseArgs({
         options: {
             output: {type: 'string'}, name: {type: 'string'}, package: {type: 'string'},
-            platforms: {type: 'string'}, 'ios-legacy': {type: 'boolean'}, java: {type: 'string'},
+            'jme-version': {type: 'string'}, platforms: {type: 'string'}, 'ios-legacy': {type: 'boolean'}, java: {type: 'string'},
             renderer: {type: 'string'}, allocator: {type: 'string'}, 'core-modules': {type: 'string'},
             'library-modules': {type: 'string'}, help: {type: 'boolean'}
         }
@@ -38,7 +39,12 @@ export async function createProject(document: unknown, archive: Uint8Array): Pro
     }
     if (!values.output) throw new Error(help);
 
-    const config = new InitializerConfig(document, new URL('https://localhost/config.json'));
+    const {defaultVersion, versions} = InitializerConfig.parse(document, new URL('https://localhost/config.json'));
+    const version = values['jme-version'] ?? defaultVersion;
+    const config = versions.get(version);
+    if (config === undefined) throw new Error(`Unknown jMonkeyEngine version ${version}. Available: ${[...versions.keys()].join(', ')}.`);
+    const archive = templates[config.templateId];
+    if (archive === undefined) throw new Error(`Missing template ${config.templateId} for jMonkeyEngine ${version}.`);
     const allPlatforms = config.platforms.map(platform => platform.id);
     const platforms = values.platforms === undefined ? allPlatforms : list(values.platforms);
     const expandedPlatforms = ProjectOptions.expandPlatforms(config, platforms);

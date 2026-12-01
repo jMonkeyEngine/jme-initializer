@@ -32,7 +32,7 @@ export class InitializerZipService {
         const templateEntries: JSZipObject[] = Object.values(template.files).filter((entry: JSZipObject): boolean => !entry.dir);
         if (templateEntries.length > InitializerZipService.MAX_TEMPLATE_ENTRIES) throw new Error('The project template has too many entries.');
 
-        const moduleGradle: ModuleGradle = new ModuleGradle(modules, options.config.jmeVersion);
+        const moduleGradle: ModuleGradle = new ModuleGradle(modules, options.config);
         const engineModuleGradle: EngineModuleGradle = new EngineModuleGradle(options);
         const mergeData: Map<MergeField, string> = this.createMergeData(options, modules, moduleGradle, engineModuleGradle);
         const profiles: Set<string> = options.profiles();
@@ -118,12 +118,18 @@ export class InitializerZipService {
             .map((value: string): string => ModuleGradle.quote(value)).join(', ');
         const moduleLinks: string = modules.map((module: LibraryModule): string =>
             `- https://jmonkeyengine.org/library/?module=${module.githubRepositoryId ?? ''}`).join('\n');
+        const engineVersion = ModuleGradle.quote(options.config.jmeVersion);
+        const moduleVersions = [...options.config.moduleVersions].map(([id, version]) =>
+            `                    ${ModuleGradle.quote(id)} -> ${ModuleGradle.quote(version)}`);
+        const engineVersionExpression = moduleVersions.length === 0 ? engineVersion
+            : `when (requested.name) {\n${moduleVersions.join('\n')}\n                    else -> ${engineVersion}\n                }`;
         return new Map<MergeField, string>([
             [MergeField.GAME_NAME_FULL, options.gameName],
             [MergeField.GAME_NAME, Merger.sanitiseToJavaClass(options.gameName)],
             [MergeField.GAME_PACKAGE, options.packageName],
             [MergeField.GAME_PACKAGE_FOLDER, Merger.convertPackageToFolder(options.packageName)],
             [MergeField.JME_VERSION, options.config.jmeVersion],
+            [MergeField.JME_VERSION_EXPRESSION, engineVersionExpression],
             [MergeField.JAVA_VERSION, String(options.javaVersion)],
             [MergeField.ANDROID_MIN_SDK, String(options.androidMinSdk())],
             [MergeField.RENDERER, options.rendererSettingExpression()],

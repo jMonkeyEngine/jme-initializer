@@ -25,7 +25,6 @@ label { display: block; margin: 16px 0 7px; font-size: .9rem; font-weight: 600; 
 .eyebrow { color: var(--blue); letter-spacing: .16em; font-size: .75rem; font-weight: 750; margin: 0 0 10px; }
 h1 { font-size: clamp(1.7rem, 3vw, 2.35rem); letter-spacing: -.04em; margin: 0; line-height: 1.2; }
 .heading p:not(.eyebrow) { color: var(--muted); margin: 10px 0 0; }
-.engine-badge { border: 1px solid #61541a; color: #ffd000; border-radius: 30px; white-space: nowrap; font-size: .875rem; padding: 8px 13px; }
 .project-layout { display: grid; grid-template-columns: minmax(260px, .82fr) minmax(0, 1.35fr); gap: 16px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .configuration { display: grid; gap: 18px; align-content: start; }
 .panel { background: #17171b; border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; }

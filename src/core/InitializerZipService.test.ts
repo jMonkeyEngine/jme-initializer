@@ -10,7 +10,8 @@ let config: InitializerConfig;
 describe('InitializerZipService', () => {
     beforeAll(async () => {
         const document: unknown = JSON.parse(await readFile(new URL('../../public/config.json', import.meta.url), 'utf8'));
-        config = new InitializerConfig(document, new URL('https://initializer.example/config.json'));
+        const {defaultVersion, versions} = InitializerConfig.parse(document, new URL('https://initializer.example/config.json'));
+        config = versions.get(defaultVersion)!;
     });
     afterEach(() => vi.unstubAllGlobals());
 
@@ -33,7 +34,7 @@ describe('InitializerZipService', () => {
             .toContain('settings.setRenderer(AppSettings.LWJGL_OPENGL32)');
         expect(await output.file('platform-desktop/src/main/java/org/example/game/desktop/DesktopLauncher.java')?.async('string'))
             .toContain('game.setShowSettings(true)');
-        expect(await output.file('app/build.gradle.kts')?.async('string')).toContain('jme3-saferallocator:3.10.0-beta2');
+        expect(await output.file('app/build.gradle.kts')?.async('string')).toContain(`jme3-saferallocator:${config.jmeVersion}`);
         expect(await output.file('icon.png')?.async('uint8array')).toEqual(customIcon);
         expect(output.file('gradle/wrapper/gradle-wrapper.jar')).not.toBeNull();
         expect(output.file('gradlew')?.unixPermissions).toBe(0o100755);
@@ -61,14 +62,14 @@ describe('InitializerZipService', () => {
         expect(manifest).toContain('android:icon="@mipmap/ic_launcher"');
         expect(manifest).toContain('android:roundIcon="@mipmap/ic_launcher_round"');
         expect(iosGradle).toContain('id("org.ngengine.libjglios") version "0.10"');
-        expect(iosGradle).toContain('id("org.jmonkeyengine.nativeimage") version "3.10.0-beta2"');
+        expect(iosGradle).toContain(`id("org.jmonkeyengine.nativeimage") version "${config.nativeImagePluginVersion}"`);
         expect(iosGradle).toContain('appIcon.set(rootProject.file("icon.png"))');
         expect((iosGradle.match(/exclude\(group = "org\.ngengine"/g) ?? [])).toHaveLength(5);
         expect(iosGradle).toContain('org.ngengine:libjglios-legacy-core-ios:0.10');
         expect(iosGradle).toContain('org.ngengine:libjglios-legacy-gles-ios:0.10');
         expect(iosGradle).toContain('org.ngengine:libjglios-sdl3-ios:0.10');
         expect(iosGradle).toContain('org.ngengine:libjglios-openal-ios:0.10');
-        expect(appGradle).toContain('jme3-effects:3.10.0-beta2');
+        expect(appGradle).toContain(`jme3-effects:${config.jmeVersion}`);
         expect(appGradle).not.toContain('jme3-saferallocator');
         expect(desktopLauncher).not.toContain('setResolution');
         expect(desktopLauncher).not.toContain('setVSync');

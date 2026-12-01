@@ -23,7 +23,7 @@ export class EngineModuleGradle {
     public dependencies(target: string, iosLegacy: boolean = this.options.iosLegacy): string {
         let result: string = '';
         for (const module of this.modules.filter((item: EngineModuleDefinition): boolean => item.target === target)) {
-            const notation: string = `org.jmonkeyengine:${module.id}:${this.options.config.jmeVersion}`;
+            const notation: string = `org.jmonkeyengine:${module.id}:${this.options.config.engineModuleVersion(module.id)}`;
             if (iosLegacy && module.id === this.options.config.iosLegacy.engineModuleId) {
                 result += `    ${module.configuration}(${ModuleGradle.quote(notation)}) {\n`;
                 for (const excluded of this.options.config.iosLegacy.excludedModules) {

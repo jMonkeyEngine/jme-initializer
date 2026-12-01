@@ -4,6 +4,7 @@ import {cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from 'node
 import path from 'node:path';
 import {build} from 'esbuild';
 import JSZip from 'jszip';
+import {InitializerConfig} from '../src/config.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const source = path.join(root, 'skills', 'jmonkeyengine');
@@ -12,15 +13,23 @@ const generator = 'create-project.cjs';
 const project = 'jmonkeyengine-starter.zip';
 const skill = 'jmonkeyengine-skill.zip';
 const instructions = 'jmonkeyengine/SKILL.md';
+const configDocument: unknown = JSON.parse(await readFile(path.join(root, 'public', 'config.json'), 'utf8'));
+const {siteUrl, defaultVersion, versions} = InitializerConfig.parse(configDocument, new URL('https://localhost/config.json'),
+    process.env.AGENT_SITE_URL);
+const webOutput = new URL('ai/', siteUrl);
+const templates = [...new Map([...versions.values()].map(config => [config.templateId, config.templateArchivePath]))];
+const templateImports = templates.map(([, archive], index) =>
+    `import template${index} from ${JSON.stringify(`./public/${archive}`)};`).join('\n');
+const templateEntries = templates.map(([id], index) => `[${JSON.stringify(id)}]: template${index}`).join(', ');
 
 await mkdir(output, {recursive: true});
 await build({
     stdin: {
         contents: `
             import config from './public/config.json';
-            import template from './public/template.zip';
+            ${templateImports}
             import {createProject} from './scripts/create-project.ts';
-            createProject(config, template).catch(error => {
+            createProject(config, {${templateEntries}}).catch(error => {
                 console.error(error instanceof Error ? error.message : error);
                 process.exitCode = 1;
             });
@@ -36,9 +45,12 @@ await build({
 });
 const temporary = await mkdtemp(path.join(output, '.starter-'));
 try {
-    const starter = path.join(temporary, project);
-    execFileSync(process.execPath, [path.join(output, generator), '--output', starter], {stdio: 'inherit'});
-    await rename(starter, path.join(output, project));
+    for (const [version, config] of versions) {
+        const starter = path.join(temporary, config.starterArchivePath);
+        execFileSync(process.execPath, [path.join(output, generator), '--jme-version', version, '--output', starter], {stdio: 'inherit'});
+        await rename(starter, path.join(output, config.starterArchivePath));
+    }
+    await cp(path.join(output, versions.get(defaultVersion)!.starterArchivePath), path.join(output, project));
 } finally {
     await rm(temporary, {recursive: true, force: true});
 }
@@ -49,9 +61,19 @@ const entries = await readdir(source, {recursive: true, withFileTypes: true});
 const filenames = entries.filter(entry => entry.isFile())
     .map(entry => path.relative(source, path.join(entry.parentPath, entry.name))).sort();
 for (const filename of filenames) {
-    skillZip.file(`jmonkeyengine/${filename.split(path.sep).join('/')}`, await readFile(path.join(source, filename)), {
+    const bytes = await readFile(path.join(source, filename));
+    const webPath = `jmonkeyengine/${filename.split(path.sep).join('/')}`;
+    skillZip.file(webPath, bytes, {
         date: new Date('1980-01-01T00:00:00Z'), createFolders: false
     });
+    if (path.extname(filename) === '.md') {
+        const documentUrl = new URL(webPath, webOutput);
+        const markdown = bytes.toString('utf8').replace(/\]\(([^\s()]+)(?=\))/g, (link, target: string) => {
+            if (target.startsWith('#') || URL.canParse(target)) return link;
+            return `](${new URL(target, documentUrl).href}`;
+        });
+        await writeFile(path.join(output, webPath), markdown);
+    }
 }
 await writeFile(path.join(output, skill), await skillZip.generateAsync({type: 'nodebuffer', compression: 'DEFLATE'}));
 
@@ -64,9 +86,16 @@ const files = {
     buildAndTest: 'jmonkeyengine/references/build-and-test.md', release: 'jmonkeyengine/references/release.md',
     config: '../config.json'
 };
+async function describeArtifact(url: string): Promise<{url: string; sha256: string}> {
+    return {url, sha256: createHash('sha256').update(await readFile(path.join(output, url))).digest('hex')};
+}
+
 const artifacts = Object.fromEntries(await Promise.all(Object.entries(files).map(async ([name, url]) => [
-    name, {url, sha256: createHash('sha256').update(await readFile(path.join(output, url))).digest('hex')}
+    name, await describeArtifact(url)
+])));
+const starters = Object.fromEntries(await Promise.all([...versions].map(async ([version, config]) => [
+    version, await describeArtifact(config.starterArchivePath)
 ])));
 await writeFile(path.join(output, 'manifest.json'), JSON.stringify({
-    schemaVersion: 1, ...(process.env.GITHUB_SHA ? {commit: process.env.GITHUB_SHA} : {}), artifacts
+    schemaVersion: 1, ...(process.env.GITHUB_SHA ? {commit: process.env.GITHUB_SHA} : {}), defaultVersion, starters, artifacts
 }, null, 2) + '\n');

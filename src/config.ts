@@ -55,11 +55,21 @@ export interface IosLegacyDefinition {
     readonly modules: readonly string[];
 }
 
-/** Validated runtime configuration loaded from the repository's public config.json. */
+export interface InitializerVersionSet {
+    readonly siteUrl: URL;
+    readonly defaultVersion: string;
+    readonly versions: ReadonlyMap<string, InitializerConfig>;
+}
+
+/** Validated configuration for one jMonkeyEngine release. */
 export class InitializerConfig {
     public readonly libraryApiBase: string;
+    public readonly templateId: string;
+    public readonly templateArchivePath: string;
     public readonly templateArchiveUrl: URL;
+    public readonly starterArchivePath: string;
     public readonly jmeVersion: string;
+    public readonly moduleVersions: ReadonlyMap<string, string>;
     public readonly libJgliosPluginVersion: string;
     public readonly nativeImagePluginVersion: string;
     public readonly foojayResolverVersion: string;
@@ -74,18 +84,24 @@ export class InitializerConfig {
     public readonly androidCompileSdk: number;
     public readonly androidTargetSdk: number;
 
-    public constructor(document: unknown, sourceUrl: URL) {
-        const root: Record<string, unknown> = InitializerConfig.record(document, 'configuration');
-        const versions: Record<string, unknown> = InitializerConfig.record(root.versions, 'versions');
+    private constructor(root: Record<string, unknown>, version: Record<string, unknown>, jmeVersion: string, sourceUrl: URL) {
+        const plugins: Record<string, unknown> = InitializerConfig.record(root.plugins, 'plugins');
         const android: Record<string, unknown> = InitializerConfig.record(root.android, 'android');
 
         this.libraryApiBase = InitializerConfig.httpUrl(root.libraryApiBase, sourceUrl, 'Library API', true).href;
-        this.templateArchiveUrl = InitializerConfig.httpUrl(root.templateArchiveUrl, sourceUrl, 'template archive', false);
-        this.jmeVersion = InitializerConfig.text(versions.jme, 'versions.jme');
-        this.libJgliosPluginVersion = InitializerConfig.text(versions.libJgliosPlugin, 'versions.libJgliosPlugin');
-        this.nativeImagePluginVersion = InitializerConfig.text(versions.nativeImagePlugin, 'versions.nativeImagePlugin');
-        this.foojayResolverVersion = InitializerConfig.text(versions.foojayResolver, 'versions.foojayResolver');
-        this.androidGradlePluginVersion = InitializerConfig.text(versions.androidGradlePlugin, 'versions.androidGradlePlugin');
+        this.templateId = InitializerConfig.identifier(version.template ?? root.template, 'template');
+        this.templateArchivePath = this.templateId === 'default' ? 'template.zip' : `templates/${this.templateId}.zip`;
+        this.templateArchiveUrl = new URL(this.templateArchivePath, sourceUrl);
+        this.starterArchivePath = `jmonkeyengine-starter-${jmeVersion}.zip`;
+        this.jmeVersion = jmeVersion;
+        const moduleVersions = InitializerConfig.record(version.moduleVersions ?? {}, 'moduleVersions');
+        this.moduleVersions = new Map(Object.entries(moduleVersions).map(([id, value]) => [
+            InitializerConfig.identifier(id, 'moduleVersions key'), InitializerConfig.identifier(value, `moduleVersions.${id}`)
+        ]));
+        this.libJgliosPluginVersion = InitializerConfig.text(plugins.libJgliosPlugin, 'plugins.libJgliosPlugin');
+        this.nativeImagePluginVersion = InitializerConfig.text(plugins.nativeImagePlugin ?? jmeVersion, 'plugins.nativeImagePlugin');
+        this.foojayResolverVersion = InitializerConfig.text(plugins.foojayResolver, 'plugins.foojayResolver');
+        this.androidGradlePluginVersion = InitializerConfig.text(plugins.androidGradlePlugin, 'plugins.androidGradlePlugin');
         this.androidCompileSdk = InitializerConfig.integer(android.compileSdk, 'android.compileSdk', 21, 100);
         this.androidTargetSdk = InitializerConfig.integer(android.targetSdk, 'android.targetSdk', 21, 100);
 
@@ -170,7 +186,7 @@ export class InitializerConfig {
             excludedModules: InitializerConfig.identifiers(legacy.excludedModules, 'iosLegacy.excludedModules'),
             modules: InitializerConfig.identifiers(legacy.modules, 'iosLegacy.modules')
         };
-        if (!this.requiredModules.some((module: EngineModuleDefinition): boolean =>
+        if (this.platforms.some(platform => platform.legacyOption) && !this.requiredModules.some((module: EngineModuleDefinition): boolean =>
             module.id === this.iosLegacy.engineModuleId && module.target === 'ios')) {
             throw new Error('iosLegacy.engineModuleId must reference a required iOS module.');
         }
@@ -183,10 +199,36 @@ export class InitializerConfig {
         }
     }
 
-    public static async load(url: URL): Promise<InitializerConfig> {
+    public static parse(document: unknown, url: URL, siteOverride?: string): InitializerVersionSet {
+        const root: Record<string, unknown> = InitializerConfig.record(document, 'configuration');
+        const siteUrl = new URL(InitializerConfig.text(siteOverride ?? root.siteUrl, 'siteUrl'));
+        if (siteUrl.protocol !== 'https:' || siteUrl.username || siteUrl.password || siteUrl.search || siteUrl.hash) {
+            throw new Error('The public site URL must use HTTPS without credentials, a query, or a fragment.');
+        }
+        siteUrl.pathname = siteUrl.pathname.replace(/\/+$/, '') + '/';
+        const defaultVersion: string = InitializerConfig.identifier(root.defaultVersion, 'defaultVersion');
+        const versions = new Map<string, InitializerConfig>();
+        const profiles = InitializerConfig.record(root.profiles, 'profiles');
+        for (const [key, entry] of Object.entries(InitializerConfig.record(root.versions, 'versions'))) {
+            const jmeVersion: string = InitializerConfig.identifier(key, 'jMonkeyEngine version');
+            if (versions.has(jmeVersion)) throw new Error(`Duplicate jMonkeyEngine version ${jmeVersion}.`);
+            const definition = InitializerConfig.record(entry, `versions.${jmeVersion}`);
+            const profileId = InitializerConfig.identifier(definition.profile, `versions.${jmeVersion}.profile`);
+            const profile = InitializerConfig.record(Object.hasOwn(profiles, profileId) ? profiles[profileId] : undefined, `profiles.${profileId}`);
+            versions.set(jmeVersion, new InitializerConfig(profile, definition, jmeVersion, url));
+        }
+        if (!versions.has(defaultVersion)) throw new Error('defaultVersion must reference a configured jMonkeyEngine version.');
+        return {siteUrl, defaultVersion, versions};
+    }
+
+    public static async load(url: URL): Promise<InitializerVersionSet> {
         const response: Response = await fetch(url, {cache: 'no-cache'});
         if (!response.ok) throw new Error(`Initializer configuration could not be loaded (${response.status}).`);
-        return new InitializerConfig(await response.json(), url);
+        return InitializerConfig.parse(await response.json(), url);
+    }
+
+    public engineModuleVersion(id: string): string {
+        return this.moduleVersions.get(id) ?? this.jmeVersion;
     }
 
     public platform(id: string): PlatformDefinition {

@@ -1,8 +1,8 @@
 import {useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactElement} from 'react';
 import logoUrl from './assets/jme-logo.webp';
 import defaultGameIconUrl from './assets/default-game-icon.png';
-import {InitializerConfig, type AllocatorDefinition, type EngineModuleDefinition,
-    type JavaVersionDefinition, type PlatformDefinition, type RendererDefinition} from './config';
+import type {AllocatorDefinition, EngineModuleDefinition, InitializerConfig, InitializerVersionSet,
+    JavaVersionDefinition, PlatformDefinition, RendererDefinition} from './config';
 import {CatalogClient} from './core/CatalogClient';
 import {GameIcon} from './core/GameIcon';
 import {InitializerZipService} from './core/InitializerZipService';
@@ -80,11 +80,17 @@ function HiddenModulesNotice({modules}: {modules: readonly LibraryModule[]}): Re
     </div>;
 }
 
-export function App({configuration}: {configuration: InitializerConfig}): ReactElement {
+function defaultProjectPlatforms(configuration: InitializerConfig): string[] {
+    const desktops = configuration.platforms.filter(platform => platform.launcher === 'desktop');
+    return (desktops.length > 0 ? desktops : configuration.platforms).map(platform => platform.id);
+}
+
+export function App({configurations}: {configurations: InitializerVersionSet}): ReactElement {
+    const [engineVersion, setEngineVersion] = useState(configurations.defaultVersion);
+    const configuration: InitializerConfig = configurations.versions.get(engineVersion)!;
     const catalog: CatalogClient = useMemo(() => new CatalogClient(configuration.libraryApiBase), [configuration]);
     const generator: InitializerZipService = useMemo(() => new InitializerZipService(configuration.templateArchiveUrl), [configuration]);
-    const defaultPlatforms: string[] = configuration.platforms.filter((platform: PlatformDefinition): boolean => platform.launcher === 'desktop')
-        .map((platform: PlatformDefinition): string => platform.id);
+    const defaultPlatforms: string[] = defaultProjectPlatforms(configuration);
     const [gameName, setGameName] = useState<string>('My Game');
     const [packageName, setPackageName] = useState<string>(suggestedPackage('My Game'));
     const [packageEdited, setPackageEdited] = useState<boolean>(false);
@@ -118,7 +124,9 @@ export function App({configuration}: {configuration: InitializerConfig}): ReactE
 
     useEffect(() => {
         const abort: AbortController = new AbortController();
-        catalog.tags(abort.signal).then(setAllTags).catch(() => undefined);
+        catalog.tags(abort.signal).then(tags => {
+            if (!abort.signal.aborted) setAllTags(tags);
+        }).catch(() => undefined);
         return () => abort.abort();
     }, [catalog]);
 
@@ -127,6 +135,7 @@ export function App({configuration}: {configuration: InitializerConfig}): ReactE
         setCatalogState('loading');
         const timer: number = window.setTimeout(() => {
             catalog.listed(page, query, tag, abort.signal).then(result => {
+                if (abort.signal.aborted) return;
                 setModules(result.items); setTotalPages(result.totalPages); setCatalogState('ready');
             }).catch((failure: unknown) => {
                 if (abort.signal.aborted) return;
@@ -156,6 +165,28 @@ export function App({configuration}: {configuration: InitializerConfig}): ReactE
     const hidden: LibraryModule[] = useMemo(() => hiddenModules(modules, platforms), [modules, platforms]);
     const tags: string[] = useMemo(() => catalogTopics(allTags), [allTags]);
     const rendererDefinition: RendererDefinition = configuration.renderer(renderer);
+
+    function changeVersion(version: string): void {
+        const next = configurations.versions.get(version)!;
+        const retained = platforms.filter(id => next.platforms.some(value => value.id === id));
+        const nextPlatforms = retained.length > 0 ? retained : defaultProjectPlatforms(next);
+        const renderers = next.renderers.filter(value => supportsRenderer(next, value.id, nextPlatforms));
+        const allocators = next.allocators.filter(value => supportsAllocator(value, nextPlatforms));
+        const nextJava = next.recommendedJavaVersion(nextPlatforms);
+        const nextRenderer = renderers.find(value => value.recommended) ?? renderers[0];
+        const nextAllocator = allocators.find(value => value.recommended) ?? allocators[0];
+        if (nextJava === undefined || nextRenderer === undefined || nextAllocator === undefined) {
+            setError(`jMonkeyEngine ${version} has no compatible settings for the selected platforms.`);
+            return;
+        }
+        setEngineVersion(version); setPlatforms(nextPlatforms); setJavaVersion(nextJava.version);
+        setRenderer(nextRenderer.id); setAllocator(nextAllocator.id);
+        setCoreModules(defaultCoreModules(next.coreModules, nextPlatforms)); setIosLegacy(false);
+        selectedModules.current.clear();
+        setSelected([]); setModules([]); setAllTags([]); setQuery(''); setTag(''); setPage(0);
+        setTotalPages(0); setExpandedTags(false); setCatalogState('loading');
+        setPreview(null); setDownloaded(false); setError(''); setNotice('');
+    }
 
     function changePlatform(platform: string): void {
         const next: string[] = platforms.includes(platform) ? platforms.filter(value => value !== platform) : [...platforms, platform];
@@ -231,11 +262,16 @@ export function App({configuration}: {configuration: InitializerConfig}): ReactE
     return <main>
         {!embedded && <header className="page-header"><a className="brand" href="https://jmonkeyengine.org/" aria-label="jMonkeyEngine home">
             <img src={logoUrl} alt="jMonkeyEngine"/></a><a href="https://jmonkeyengine.org/library/" target="_blank" rel="noopener noreferrer">Explore the Library ↗</a></header>}
-        <div className="heading"><div><h1>Project initializer</h1></div><span className="engine-badge">jME {configuration.jmeVersion}</span></div>
+        <div className="heading"><h1>Project initializer</h1></div>
         <form id="project-form" onSubmit={event => void generate(event, false)}>
             <fieldset disabled={busy || iconBusy} className="project-layout">
                 <div className="configuration">
-                    <section className="panel"><h2><span>01</span> Project</h2><label htmlFor="game-name">Game name</label>
+                    <section className="panel"><h2><span>01</span> Project</h2>
+                        <label htmlFor="engine-version">jMonkeyEngine version</label>
+                        <select id="engine-version" value={engineVersion} onChange={event => changeVersion(event.target.value)}>
+                            {[...configurations.versions.keys()].map(version => <option value={version} key={version}>{version}</option>)}
+                        </select>
+                        <label htmlFor="game-name">Game name</label>
                         <input id="game-name" value={gameName} required maxLength={64} pattern="[A-Za-z][A-Za-z0-9 _\-]{0,63}"
                             onChange={event => {setGameName(event.target.value); setPackageName(packageForGameName(event.target.value, packageName, packageEdited));}}/>
                         <label htmlFor="package-name">Java package</label><input id="package-name" value={packageName} maxLength={160}

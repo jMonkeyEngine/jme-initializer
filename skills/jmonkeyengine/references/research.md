@@ -6,7 +6,7 @@ When using Python's `urllib.request.Request`, send an honest, descriptive `User-
 
 ## Library modules
 
-Read the Library through its public JSON endpoints with any HTTPS client. Get the backend base from `libraryApiBase` in the release's `config.json`. Open `/api/extensions/{githubRepositoryId}` for a module's detail record. When sharing a module reference, include this JSON link so the next agent can read it without running JavaScript. The Library web link is available for interactive browsing. [Library catalog JSON](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Library tags JSON](https://bknd01.jmonkeyengine.org/api/extensions/tags?states=LISTED) · [Library web interface](https://jmonkeyengine.org/library/)
+Read the Library through its public JSON endpoints with any HTTPS client. In the release's `config.json`, look up the chosen engine version under `versions`, then read `libraryApiBase` from its entry under `profiles`. Open `/api/extensions/{githubRepositoryId}` for a module's detail record. When sharing a module reference, include this JSON link so the next agent can read it without running JavaScript. The Library web link is available for interactive browsing. [Library catalog JSON](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Library tags JSON](https://bknd01.jmonkeyengine.org/api/extensions/tags?states=LISTED) · [Library web interface](https://jmonkeyengine.org/library/)
 
 ```text
 curl -fsS -G "https://bknd01.jmonkeyengine.org/api/extensions" --data-urlencode "states=LISTED" --data-urlencode "q=Lemur" --data-urlencode "page=0" --data-urlencode "size=12"
