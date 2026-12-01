@@ -29,9 +29,6 @@ h1 { font-size: clamp(1.7rem, 3vw, 2.35rem); letter-spacing: -.04em; margin: 0; 
 .project-layout { display: grid; grid-template-columns: minmax(260px, .82fr) minmax(0, 1.35fr); gap: 16px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .configuration { display: grid; gap: 18px; align-content: start; }
 .panel { background: #17171b; border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; }
-.agent-skill { margin-bottom: 16px; }
-.agent-skill summary { cursor: pointer; }
-.agent-skill blockquote { margin: 0; overflow-wrap: anywhere; }
 h2 { font-size: 1.1rem; margin: 0 0 18px; letter-spacing: -.02em; }
 h2 > span { color: #ffd000; margin-right: 10px; font-size: .8rem; font-weight: 550; }
 .platform-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

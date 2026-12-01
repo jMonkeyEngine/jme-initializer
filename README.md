@@ -38,10 +38,9 @@ Pull requests and tagged releases also build and validate the files.
 | `/ai/create-project.cjs` | Standalone Node.js 24 generator for custom targets and Library modules |
 | `/ai/manifest.json` | Relative download paths and SHA-256 checksums |
 
-On the site, open **Start with an AI agent** to copy a prompt with the skill
-URL. Agents that support [Agent Skills](https://agentskills.io/specification)
+Agents that support [Agent Skills](https://agentskills.io/specification)
 can install the extracted `jmonkeyengine` directory using their own skill
-discovery mechanism. Other agents can follow the same Markdown via the prompt.
+discovery mechanism. Agents can also read the published Markdown directly.
 Provide the initializer's manifest URL when installing from a preview host.
 
 The starter can be extracted without Node.js. Its iOS launcher uses ANGLE by
