@@ -245,6 +245,10 @@ export class InitializerConfig {
         return result;
     }
 
+    public androidMinSdk(javaVersion: number): number {
+        return this.javaVersion(javaVersion).androidMinSdk ?? this.androidTargetSdk;
+    }
+
     public renderer(id: string): RendererDefinition {
         const result: RendererDefinition | undefined = this.renderers.find((item: RendererDefinition): boolean => item.id === id);
         if (result === undefined) throw new Error(`Unknown renderer ${id}.`);

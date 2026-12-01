@@ -73,10 +73,6 @@ export class ProjectOptions {
         this.iosLegacy = iosLegacy;
     }
 
-    public androidMinSdk(): number {
-        return this.config.javaVersion(this.javaVersion).androidMinSdk ?? this.config.androidTargetSdk;
-    }
-
     public launcherModules(): string[] {
         const modules: string[] = [];
         for (const platform of this.platforms) {
