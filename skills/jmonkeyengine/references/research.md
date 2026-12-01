@@ -20,9 +20,9 @@ Use the generator with `--library-modules` for the initial project. For an exist
 
 ## Official wiki and engine API
 
-- Start with `https://wiki.jmonkeyengine.org/` and follow the versioned documentation link. Use the closest documented version to the project's engine and verify APIs against that engine release.
+- Start with the [jMonkeyEngine 3.10 wiki](https://wiki.jmonkeyengine.org/docs/3.10/) for this starter. For an existing project outside the 3.10 series, choose the documentation for its engine version and verify APIs against that release.
 - If the developer supplies a reachable versioned wiki preview, use its navigation to find matching pages. Share public links when available so references are usable outside the developer's network.
-- Fetch `https://wiki.jmonkeyengine.org/sitemap.xml`, then parse the referenced sitemaps, such as `https://wiki.jmonkeyengine.org/sitemap-docs.xml`. Filter page URLs for topic words and the relevant version. Fetch the chosen HTML page and extract its article text with a reader or HTML parser. A web search restricted to `site:wiki.jmonkeyengine.org` can find wording that does not appear in page URLs.
+- Fetch the versioned index and follow its navigation links. For a shell-friendly list of 3.10 pages, filter the versioned sitemap by topic. The 3.10 pages use directory URLs under `/docs/3.10/`. Fetch the chosen HTML page and extract its article text with a reader or HTML parser. A web search restricted to `site:wiki.jmonkeyengine.org/docs/3.10/` can find wording that does not appear in page URLs. [3.10 sitemap](https://wiki.jmonkeyengine.org/docs/3.10/sitemap.xml)
 - For exact method signatures or differences between versions, inspect the released engine's sources or Javadoc for the dependency on the project's classpath. Prefer the versioned sources for behavior that changed after a wiki tutorial.
 
 ## Community forum

@@ -14,7 +14,7 @@ Work in the user's project and converse in their language. Write code, documenta
 | iOS | Uses a separate launcher. Build and run on macOS with Xcode and an iOS simulator or device. Device distribution requires signing and provisioning. |
 | iOS legacy | An alternative renderer for the same iOS launcher. It uses Apple's deprecated native OpenGL ES bindings in place of ANGLE. Choose it for an identified device compatibility or performance need and test it on that device. |
 
-Use the release configuration for supported platforms, Java versions, renderer compatibility and SDK levels. Discuss additional targets against the capabilities of the installed engine version.
+Use the release configuration for supported platforms, Java versions, renderer compatibility and SDK levels. Discuss additional targets against the capabilities of the installed engine version. Start documentation research from the [jMonkeyEngine 3.10 wiki](https://wiki.jmonkeyengine.org/docs/3.10/).
 
 ## Start the project
 
@@ -45,7 +45,7 @@ When a requested playtest needs a different host, offer to use an SSH test machi
 
 Agree on a small playable milestone. Put shared Java code under `app` and game data under `game-assets/src/main/assets/`. Keep platform-specific setup and API calls in their launchers. Run the starter first when feasible, implement the milestone in the workspace, and show the user how to play and verify it. Iterate on the user's feedback and keep a simple list of upcoming milestones. Report compilation, packaging, and actual playtesting for each relevant target.
 
-Read the [game development reference](references/game-development.md) before designing gameplay or rendering. Put gameplay in `com.jme3.app.state.BaseAppState` instances attached by `com.jme3.app.SimpleApplication`. Load expensive assets on a single background worker and enqueue all live scene changes on the render thread. The reference covers lifecycles, assets, graphics, physics, UI, performance, and licensing with source links.
+Read the [game development reference](references/game-development.md) before writing game code. Keep game source compatible with Java 11, use explicit types and multiline Javadoc, and write focused unit tests for the core behavior. Put gameplay in `com.jme3.app.state.BaseAppState` instances attached by `com.jme3.app.SimpleApplication`. Load expensive assets on a single background worker and enqueue all live scene changes on the render thread. The reference covers object and thread ownership, frame allocations, lifecycles, assets, graphics, physics, UI, and licensing.
 
 Use the [input and saves reference](references/input-and-saves.md) for platform-specific controls, touch and virtual joysticks, lifecycle checks, and J3O saves. Use the [engine systems reference](references/engine-systems.md) for camera, render buckets, audio, animation, motion paths, terrain, voxel worlds, and VR. For multiplayer, follow the [SpiderMonkey reference](references/multiplayer.md) to set up a separate Java server and explicit message codecs.
 
