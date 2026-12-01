@@ -18,7 +18,7 @@ Use the release configuration for supported platforms, Java versions, renderer c
 
 ## Start the project
 
-When reading this skill online, resolve `../manifest.json` relative to the URL of this file. For an installed skill, use the initializer's manifest URL supplied by the user, or `https://start.jmonkeyengine.org/ai/manifest.json`. Resolve the artifact URLs relative to the manifest. It lists the rendered starter ZIP, a standalone headless generator, configuration and SHA-256 hashes. Use files from the same release and verify hashes before extracting or running downloads.
+When reading this skill online, resolve `../manifest.json` relative to the URL of this file. For an installed skill, use the manifest URL supplied by the user or resolve `ai/manifest.json` from the initializer deployment that published the skill. Resolve the artifact URLs relative to the manifest. It lists the rendered starter ZIP, a standalone headless generator, configuration and SHA-256 hashes. Use files from the same release and verify hashes before extracting or running downloads.
 
 1. Download and extract the rendered starter (`artifacts.project`) into a new directory. It contains shared code in `app`, a Gradle wrapper, and every launcher supported by that release. Use `curl -fL -o starter.zip URL` and `unzip starter.zip -d MyGame` on macOS/Linux. In PowerShell use `curl.exe -fL -o starter.zip URL` and `Expand-Archive -LiteralPath starter.zip -DestinationPath MyGame`.
 2. In `settings.gradle.kts`, comment out the `include(":platform-…")` lines for unwanted launchers. Restore an include to re-enable it. Always include `:app`. Keep `:platform-desktop` if any desktop OS is selected. To enforce a subset of desktop OSes, update the allowed IDs in `DesktopLauncher.java` and `gradle/libs/desktop-release.gradle`. Disable mobile includes for a desktop-only build so Gradle skips mobile plugin configuration. Use `jmeIosLegacy=true` or `false` in `gradle.properties` for the iOS backend.
@@ -29,15 +29,15 @@ node create-project.cjs --output SpaceGame.zip --name "Space Game" --package org
 node create-project.cjs --help
 ```
 
-Append `--library-modules ID1,ID2` with verified Library repository IDs, or `--ios-legacy` with an iOS target. The optional generator uses Node.js 24 or newer on Windows, macOS, and Linux. Without Node.js, the rendered starter is ready to use. To rename it, update the root project name, Java package declarations and paths, launcher main class references, and any active Android application ID or iOS bundle ID.
+Append `--library-modules ID1,ID2` with verified Library repository IDs, or `--ios-legacy` with an iOS target. The optional generator uses Node.js 24 or newer on Windows, macOS, and Linux. Without Node.js, the rendered starter is ready to use. To rename an existing game, review the project name, Java packages and launcher main classes, the desktop release launcher name, and any active Android application ID or iOS bundle ID.
 
 Use the Library JSON catalog to find repository IDs and read each module's detail record with any HTTPS client. Follow the lookup procedure when selecting dependencies. [Library catalog JSON](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Library web interface](https://jmonkeyengine.org/library/) · [Module lookup procedure](references/research.md#library-modules)
 
 ## Set up and verify
 
-Read the [build and playtest reference](references/build-and-test.md) before running Gradle. Check the actual execution host and prerequisites for each selected target. Reuse a compatible JDK for the wrapper or bootstrap a verified JDK 21 locally. Gradle uses Foojay to provision missing project toolchains.
+Read the [build and playtest reference](references/build-and-test.md) before running Gradle. Check the actual execution host and prerequisites for each selected target. Reuse a compatible JDK for the wrapper or bootstrap a verified JDK 21 locally. Let the project's configured resolver provision missing toolchains.
 
-Compile and package what the host supports. Test Windows natively or through the generated Proton task on x86-64 Linux. Test Linux natively or in Windows with WSL 2 and working WSLg. Use macOS for macOS playtests and macOS with Xcode for native iOS builds and tests, including legacy. For Android, distinguish the installed build SDK from an available emulator or device. Tell the user which prerequisite is missing whenever it blocks a requested build or playtest, and continue with the targets the environment supports.
+Compile and package what the host supports. Test Windows natively or through the generated compatibility task on x86-64 Linux. Test Linux natively or in Windows with WSL 2 and working WSLg. Use macOS for macOS playtests and macOS with Xcode for native iOS builds and tests, including legacy. For Android, distinguish the installed build SDK from an available emulator or device. Tell the user which prerequisite is missing whenever it blocks a requested build or playtest, and continue with the targets the environment supports.
 
 When a requested playtest needs a different host, offer to use an SSH test machine and explain which targets it would cover. Reuse authorized SSH access, keep connection details in the user's SSH configuration, and transfer only the runnable game artifact. Follow the [remote playtest procedure](references/build-and-test.md#remote-playtests-over-ssh).
 

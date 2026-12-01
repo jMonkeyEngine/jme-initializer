@@ -6,7 +6,7 @@ Check the host and architecture from the shell where Gradle will run. Use `uname
 
 Try the project's `./gradlew --version` on macOS/Linux or `.\gradlew.bat --version` in PowerShell. Reuse the installed JDK if it can run the pinned wrapper and enabled plugins. JDK 21 is a compatible baseline for the generated project. Check the wrapper release in `gradle/wrapper/gradle-wrapper.properties` and the [Gradle compatibility table](https://docs.gradle.org/current/userguide/compatibility.html) for other Java versions.
 
-The wrapper downloads its pinned Gradle distribution and verifies `distributionSha256Sum`. The wrapper itself starts with the host's Java. Once Gradle starts, its configured [Foojay resolver](https://docs.gradle.org/current/userguide/toolchains.html#sub:download_repositories) provisions missing compilation and runtime toolchains for the project. For iOS, libJGLIOS also provisions its specialized GraalVM toolchain.
+The wrapper downloads its pinned Gradle distribution and verifies `distributionSha256Sum`. The wrapper itself starts with the host's Java. Once Gradle starts, the project's [configured resolver](https://docs.gradle.org/current/userguide/toolchains.html#sub:download_repositories) provisions missing compilation and runtime toolchains. See the generated README for any additional iOS toolchain requirements.
 
 If a bootstrap JDK is needed, download a verified Temurin 21 archive for the execution host. The following archives are from the [Adoptium release](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2).
 
@@ -44,9 +44,7 @@ Run `:app:jar :platform-desktop:jar` from Windows, Linux or macOS for JVM artifa
 | Linux | Run `./gradlew :platform-desktop:run` in a Linux graphical session. On Windows, use `wsl --list --verbose` to verify an installed WSL 2 distribution. Inside it, check that WSLg exposes `DISPLAY` and can open an OpenGL window, then run the Linux wrapper there. If WSL 2 or WSLg is missing, tell the user what to enable or request a Linux test host. [WSLg setup](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps) |
 | macOS | Run `./gradlew :platform-desktop:run` in a macOS graphical session. If the current host is Windows or Linux, ask for a macOS host to perform the playtest. |
 
-The Proton task is generated when Windows is selected. It compiles the game, downloads and verifies UMU Launcher and the Windows Temurin runtime matching the selected Java version, and launches the project's Windows code under Proton in a project-local prefix. UMU provisions Proton and the Steam runtime as needed. The Linux host needs Python 3, the system dependencies for [UMU Launcher](https://github.com/Open-Wine-Components/umu-launcher#requirements), graphics libraries, a working display and sufficient disk space. Set `PROTONPATH` to the absolute directory of an installed Proton build to select it explicitly. Confirm that the game window opens and renders, and check the launcher output for graphics or startup errors. Record a Proton or WSLg run as a compatibility playtest and use the target OS for OS-specific performance and release acceptance.
-
-If DXVK fails to open a virtual X11 display used for a software-rendering smoke test, try `PROTON_USE_WINED3D=1 ./gradlew :platform-desktop:runWithProton` and record the renderer used. Test audio separately when the environment provides an audio device. [Proton runtime options](https://github.com/ValveSoftware/Proton#runtime-config-options)
+The Windows compatibility task is available when Windows is selected. Check the generated README for its host prerequisites and runtime settings. Confirm that the game opens and renders, and check the launcher output for startup errors. Record the OS, graphics backend and whether rendering used a hardware GPU. Use a native target session for OS-specific performance and release acceptance. Test audio when the environment provides an audio device.
 
 ## Remote playtests over SSH
 
@@ -54,25 +52,15 @@ Check what the local machine can already test. Offer to use an SSH host for the 
 
 | Local host | SSH host to ask for |
 | --- | --- |
-| macOS | An x86-64 Linux host for Linux playtests and Windows playtests through UMU and Proton. For Linux alone, match the game's target architecture. |
-| Linux | A Mac for macOS or iOS playtests. Test Linux locally. For Windows, use Proton locally or ask for an x86-64 Linux host with Proton support if the local machine cannot run it. |
+| macOS | A Linux host matching the game's target architecture, or x86-64 Linux for a Windows compatibility playtest. |
+| Linux | A Mac for macOS or iOS playtests. Test Linux locally. For Windows, use the local compatibility task if supported or ask for a suitable x86-64 Linux host. |
 | Windows | A Mac for macOS or iOS playtests. For Linux, use working WSL 2 with WSLg or ask for a Linux host if WSLg is unavailable. Test Windows locally. |
 
 1. Ask for an existing SSH alias or hostname, username and port, plus the authorized test targets and graphical session. Reuse existing access for that scope. If the user wants to reuse the connection later, save the alias and connection settings in their local SSH config, such as `~/.ssh/config`. Use their existing SSH identity through `ssh-agent` or an `IdentityFile` path. Keep passwords, tokens and private keys out of the chat, project files, logs and notes. Verify the host fingerprint with the user or an established trusted record on first connection. [OpenSSH client configuration](https://man.openbsd.org/ssh_config)
 2. Check the remote OS, architecture, needed runtime and graphical session with SSH. A desktop playtest needs a usable remote display or a virtual display with graphics support. Mobile playtests need an available simulator, emulator or authorized device, as applicable. Tell the user which prerequisite is missing if the host cannot run the requested target.
 3. Build locally and upload **one runnable game artifact per test build** using `scp` or SFTP. For a Java desktop development build, use `:platform-desktop:distZip`, which packages `bin/` launchers and the needed JARs in `lib/`. To test a [desktop release](release.md), archive the entire target directory, including the bundled Java runtime, and preserve Unix permissions and symlinks where applicable. For mobile, transfer the built APK or a packaged iOS build that matches the simulator or device. Keep source files, the Git checkout, build scripts, credentials and caches on the build machine. If a native build needs a toolchain unavailable locally and no compatible artifact exists, report the build as blocked by the artifact-only transfer requirement. [Gradle Application plugin](https://docs.gradle.org/current/userguide/application_plugin.html)
-4. Upload into a fresh user-owned directory on the test host, compare the artifact's SHA-256 on both machines, then extract and launch it over SSH. Use the included launcher with a compatible Java runtime. For a desktop ZIP built off macOS, add `-XstartOnFirstThread` through the launcher's `JAVA_OPTS` for the macOS playtest. For Linux playtests of a ZIP built on macOS, run `java -cp 'lib/*' <main-class>` from the extracted distribution with the JVM options applicable to Linux. The launcher generated on macOS carries the Mac-only first-thread option. For Android or iOS use the remote device tools to install and launch the artifact.
-5. For Windows through a remote Linux host, run the transferred desktop distribution using the remote host's UMU Launcher and a verified Windows Java runtime matching the game. Use an isolated Wine prefix under the test directory. Read the main class and JVM options applicable to Windows from the local build. Run the Windows `java.exe` inside Proton with the extracted `lib\*` as the Windows classpath. The generated Gradle Proton task expects local project sources. A remote launch uses the packaged game directly:
-
-   ```sh
-   mkdir -p "$PWD/wine-prefix"
-   WINEPREFIX="$PWD/wine-prefix" GAMEID=umu-default STORE=none PROTONPATH=UMU-Proton \
-     PROTON_VERB=waitforexitandrun umu-run \
-     'Z:\path\to\windows-java\bin\java.exe' -cp 'Z:\path\to\game\lib\*' \
-     com.example.game.desktop.DesktopLauncher
-   ```
-
-6. Verify that the game opens and renders on the remote display. Exercise the requested behavior and report the artifact, target OS, runtime and observed result. Stop the test process and remove only the temporary files created for the test when they are no longer needed.
+4. Upload into a fresh user-owned directory on the test host, compare the artifact's SHA-256 on both machines, then extract and launch it over SSH with its included launcher. For a macOS development ZIP, verify that the launch uses `-XstartOnFirstThread`. For a Windows compatibility playtest on remote Linux, export the standalone `linux-proton-x64` target locally and transfer the complete output directory as one archive. Run its included launcher using the host prerequisites documented by the project. For Android or iOS use the remote device tools to install and launch the artifact.
+5. Verify that the game opens and renders on the remote display. Exercise the requested behavior and report the artifact, target OS, runtime and observed result. Stop the test process and remove only the temporary files created for the test when they are no longer needed.
 
 ## Android
 
