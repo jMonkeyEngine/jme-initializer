@@ -3,15 +3,17 @@ import java.nio.file.StandardCopyOption
 import java.security.DigestInputStream
 import java.security.MessageDigest
 
-ext.jmeDownloadVerified = { String url, String expected, File archive ->
-    def hash = { File file ->
-        def digest = MessageDigest.getInstance('SHA-256')
-        new DigestInputStream(new BufferedInputStream(new FileInputStream(file)), digest).withCloseable {
-            it.transferTo(OutputStream.nullOutputStream())
-        }
-        digest.digest().encodeHex().toString()
+def sha256 = { File file ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    new DigestInputStream(new BufferedInputStream(new FileInputStream(file)), digest).withCloseable {
+        it.transferTo(OutputStream.nullOutputStream())
     }
-    if (archive.isFile() && hash(archive) == expected) return
+    digest.digest().encodeHex().toString()
+}
+ext.jmeFileSha256 = sha256
+
+ext.jmeDownloadVerified = { String url, String expected, File archive ->
+    if (archive.isFile() && sha256(archive) == expected) return
     archive.parentFile.mkdirs()
     def temporary = Files.createTempFile(archive.parentFile.toPath(), 'download-', '.part')
     try {
@@ -22,7 +24,7 @@ ext.jmeDownloadVerified = { String url, String expected, File archive ->
         temporary.toFile().withOutputStream { output ->
             connection.inputStream.withCloseable { it.transferTo(output) }
         }
-        if (hash(temporary.toFile()) != expected) throw new GradleException("SHA-256 mismatch for ${url}")
+        if (sha256(temporary.toFile()) != expected) throw new GradleException("SHA-256 mismatch for ${url}")
         Files.move(temporary, archive.toPath(), StandardCopyOption.REPLACE_EXISTING)
     } finally {
         Files.deleteIfExists(temporary)

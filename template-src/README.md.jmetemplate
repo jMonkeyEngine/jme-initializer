@@ -41,17 +41,26 @@ the Steam runtime.
 ```
 
 Replace `./gradlew` with `.\gradlew.bat` in PowerShell. Output goes to
-`platform-desktop/build/releases/<profile>/<target>/`. Conveyor bundles Java.
+`platform-desktop/build/releases/<profile>/<target>/`. JavaPackager 2.0 bundles Temurin 25.
 Choose `windows-x64`, `linux-x64`, `linux-arm64`, `macos-x64`, or `macos-arm64`
 for an enabled desktop platform. Standalone also offers `linux-proton-x64`
-when Windows is enabled. Run `./play` for standalone Linux exports. Steam uses
-the platform's generated executable and its own selected runtime.
+when Windows is enabled. Run the game-named launcher for standalone Linux
+exports. For example, `My Game` uses `./my-game`. The export includes verified
+UMU and Steam Linux Runtime archives, plus GE-Proton for the Proton target.
+The launcher unpacks them locally on first launch using Python 3.10 or later
+and `tar` with XZ and gzip support. Steam uses the platform's generated
+executable and its own selected runtime.
 
-`:platform-desktop:stageDesktopRelease` prepares the inputs without invoking Conveyor.
+The launcher enables compact object headers and leaves heap sizing adaptive.
+Use `-PjmeReleaseXms=256m` and `-PjmeReleaseXmx=2g` to set measured heap sizes,
+or `-PjmeReleaseMaxRamPercentage=20` to set a percentage-based maximum.
+The player can override JVM settings with `PACKAGER_JVM_OPTIONS`.
+
+`:platform-desktop:stageDesktopRelease` prepares the inputs without packaging.
 Desktop game data is split into deterministic JARs by directory, separate
 from the game's code. Keep `jmeAssetBuckets` and asset paths stable between
 patch releases. Read the [release guide](https://start.jmonkeyengine.org/ai/jmonkeyengine/references/release.md)
-for Conveyor licensing, signing, native libraries, and Steam deployment.
+for signing, native libraries, and Steam deployment.
 [/IF=DESKTOP]
 
 [IF=ANDROID]## Android

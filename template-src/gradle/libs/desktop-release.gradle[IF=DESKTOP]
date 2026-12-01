@@ -1,7 +1,15 @@
 import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
+import java.time.LocalDateTime
+import java.util.jar.Manifest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import javax.imageio.ImageIO
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
@@ -11,6 +19,7 @@ interface JmeReleaseServices {
 }
 
 def execOperations = objects.newInstance(JmeReleaseServices).execOperations
+def packager = extensions.getByName('javapackager')
 def runtimeClasspath = configurations.runtimeClasspath
 def gameJar = tasks.named('jar')
 def stagedJars = layout.buildDirectory.dir('release-inputs/jars')
@@ -23,248 +32,426 @@ def stage = tasks.register('stageDesktopRelease', Sync) {
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 
-def conveyorVersion = '22.4'
-def conveyorDistributions = [
-    'linux-amd64':   ['tar.gz', 'ed64e5982757eb07a8b224cc1eb124f73f6bc067b4181d2a0b075d1bc2c28587', 'conveyor-22.4/bin/conveyor'],
-    'mac-amd64':     ['zip', '249492340b14b4fa964995403e374a9de8e60025e9cd02b84af059591ae3b92e', 'Conveyor.app/Contents/MacOS/conveyor'],
-    'mac-aarch64':   ['zip', 'dd950250ddb44cbe14cfe996036bb8f98aed5f61213377585031a301d4cb28e4', 'Conveyor.app/Contents/MacOS/conveyor'],
-    'windows-amd64': ['zip', '5ce305a338cca65861febb2090873d1e48a96d8787b2f8ae78a73cce8b4da2fb', 'bin/conveyor.exe']
-]
 def targets = [
-    'windows-x64': 'windows.amd64', 'linux-x64': 'linux.amd64.glibc', 'linux-arm64': 'linux.aarch64.glibc',
-    'macos-x64': 'mac.amd64', 'macos-arm64': 'mac.aarch64', 'linux-proton-x64': 'windows.amd64'
+    'windows-x64': ['windows', 'amd64'], 'linux-x64': ['linux', 'amd64'], 'linux-arm64': ['linux', 'aarch64'],
+    'macos-x64': ['mac', 'amd64'], 'macos-arm64': ['mac', 'aarch64'], 'linux-proton-x64': ['windows', 'amd64']
 ]
 def supportedPlatforms = [ [DESKTOP_TARGETS] ]
+def steamRuntimeVersion = '4.0.20261110.268882'
+def steamRuntimes = [
+    'steamrt4':       ['SteamLinuxRuntime_4.tar.xz',       '44ac1a893aab6d8b602e08f36e857c1aaae268a7842731683b09db83dc627f24'],
+    'steamrt4-arm64': ['SteamLinuxRuntime_4-arm64.tar.xz', 'f917d8660eec07f2ce436df68f34cfb054bb4fd90bffd19f675d1e4a0412fe34']
+]
+def protonRelease = [
+    url: 'https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-15/GE-Proton11-15-x86_64.tar.gz',
+    sha256: 'd02ff775a640943edbdea1d9b65b0f112e9e590eb317909ab7f0388a166cdeb2'
+]
 def tools = layout.buildDirectory.dir('release-tools')
 def downloadVerified = project.ext.jmeDownloadVerified
+def launch4jWorkdirs = [
+    'launch4j-3.50-workdir-linux.jar':   '948610fa779e16cd735fec08f9df8d7c86665ac6cd0f52a86e1d50616fe6b1da',
+    'launch4j-3.50-workdir-linux64.jar': 'feebe83ab4fe43917eaa7dff272dee0ef3fa854bd68334434430e08e3a12f330',
+    'launch4j-3.50-workdir-mac.jar':     '722603fab6499df69352f7660b9f98f0c485e9a4440400ff7fa3d627f9173b24',
+    'launch4j-3.50-workdir-win32.jar':   '8bf47901a201211e46c6785809861bd255d4f9b3f98e9103474a3501f7c58b14'
+]
 def os = System.getProperty('os.name').toLowerCase(Locale.ROOT)
 def hostPlatform = os.startsWith('windows') ? 'windows' : os.startsWith('mac') ? 'mac' : os.startsWith('linux') ? 'linux' : null
 def hostArch = ['aarch64': 'aarch64', 'arm64': 'aarch64', 'amd64': 'amd64', 'x86_64': 'amd64'][System.getProperty('os.arch')]
-def host = "${hostPlatform}-${hostArch}".toString()
+def jdkPin = new JsonSlurper().parse(rootProject.file('gradle/libs/desktop-release-jdks.json'))
 
-def getConveyor = {
-    def override = providers.gradleProperty('jmeConveyorExecutable').orNull
-    if (override) {
-        def executable = rootProject.file(override)
-        if (!executable.isFile()) throw new GradleException("Conveyor executable not found: ${executable}")
-        return executable
-    }
-    def distribution = conveyorDistributions[host]
-    if (!distribution) throw new GradleException("Conveyor ${conveyorVersion} has no pinned build for ${host}. Use a supported host or set jmeConveyorExecutable.")
-    def filename = "conveyor-${conveyorVersion}-${host}.${distribution[0]}"
-    File home = new File(tools.get().asFile, "conveyor-${conveyorVersion}-${host}")
-    File executable = new File(home, distribution[2])
-    File ready = new File(home, '.verified-archive')
-    if (executable.isFile() && ready.isFile() && ready.getText('UTF-8') == distribution[1]) return executable
-    def archive = new File(tools.get().asFile, filename)
-    downloadVerified("https://downloads.hydraulic.dev/conveyor/${filename}", distribution[1], archive)
-    project.delete(home)
-    home.mkdirs()
-    if (hostPlatform == 'mac') {
-        execOperations.exec { commandLine 'ditto', '-x', '-k', archive, home }
-    } else if (hostPlatform == 'linux') {
-        execOperations.exec { commandLine 'tar', '-xzf', archive, '-C', home }
+def unpack = { File archive, File destination ->
+    destination.mkdirs()
+    if (archive.name.endsWith('.zip')) {
+        project.copy {
+            from(project.zipTree(archive))
+            into(destination)
+            includeEmptyDirs = false
+            eachFile { details ->
+                details.relativePath = new RelativePath(true, details.relativePath.segments.drop(1) as String[])
+            }
+        }
     } else {
-        project.sync { spec -> spec.from(project.zipTree(archive)); spec.into(home) }
+        execOperations.exec { commandLine 'tar', '-xf', archive, '-C', destination, '--strip-components=1' }
     }
-    if (!executable.isFile()) throw new GradleException("The Conveyor archive lacked ${distribution[2]}.")
-    ready.setText(distribution[1], 'UTF-8')
-    executable
 }
 
-def jdkPins = new groovy.json.JsonSlurper().parse(rootProject.file('gradle/libs/desktop-release-jdks.json'))
-def getJdk = { int major, String targetPlatform, String targetArch ->
-    def jdk = jdkPins[major.toString()]
-    def platform = "${targetPlatform}-${targetArch}".toString()
-    def hash = jdk?.sha256?.get(platform)
-    if (!hash) throw new GradleException("No verified Temurin ${major} JDK for ${platform}.")
-    String release = jdk.version
-    def architecture = targetArch == 'amd64' ? 'x64' : targetArch
-    def extension = targetPlatform == 'windows' ? 'zip' : 'tar.gz'
-    def filename = "OpenJDK${major}U-jdk_${architecture}_${targetPlatform}_hotspot_${release.replace('+', '_')}.${extension}"
-    def url = "https://github.com/adoptium/temurin${major}-binaries/releases/download/jdk-${release.replace('+', '%2B')}/${filename}"
-    File archive = new File(tools.get().asFile, filename)
-    downloadVerified(url, hash, archive)
-    archive
+def getJdk = { String platform, String architecture, File work ->
+    String key = "${platform}-${architecture}"
+    def hash = jdkPin.sha256[key]
+    if (!hash) throw new GradleException("No verified Temurin 25 JDK for ${key}.")
+    String release = jdkPin.version
+    String suffix = "_${architecture == 'amd64' ? 'x64' : architecture}_${platform}_hotspot_${release.replace('+', '_')}.${platform == 'windows' ? 'zip' : 'tar.gz'}"
+    String releaseUrl = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-${release.replace('+', '%2B')}"
+    File home = new File(work, key)
+    File jdk = new File(tools.get().asFile, "OpenJDK25U-jdk${suffix}")
+    downloadVerified("${releaseUrl}/${jdk.name}", hash, jdk)
+    unpack(jdk, home)
+    if (platform == 'mac') home = new File(home, 'Contents/Home')
+    File jmods = new File(tools.get().asFile, "OpenJDK25U-jmods${suffix}")
+    downloadVerified("${releaseUrl}/${jmods.name}", jdkPin.jmodsSha256[key], jmods)
+    unpack(jmods, new File(home, 'jmods'))
+    home
 }
 
-def quote = { value -> JsonOutput.toJson(value.toString()) }
-def path = { File file -> file.absolutePath.replace(File.separatorChar, '/' as char) }
-def nativeSettings = '''
-app.jvm.extract-native-libraries = true
-app.jvm.system-properties {
-    "org.lwjgl.librarypath" = "<libpath>"
-    "java.library.path" = "<libpath>"
-    "natives.preferOsLibraries" = "true"
-    "com.jme3.NativeLibraryExtractionFolder" = "<libpath>"
-    "com.jme3.ExtractNativeLibraries" = "false"
+def readHeapSize = { String property ->
+    String size = providers.gradleProperty(property).orNull
+    if (size == null) return null
+    if (!(size ==~ /[1-9][0-9]*[kKmMgG]/)) {
+        throw new GradleException("Set ${property} to a positive heap size, for example 256m or 2g.")
+    }
+    int scale = [k: 10, m: 20, g: 30][size[-1].toLowerCase(Locale.ROOT)]
+    BigInteger bytes = new BigInteger(size[0..-2]).shiftLeft(scale)
+    if (bytes > Long.MAX_VALUE) throw new GradleException("${property} exceeds the maximum heap size.")
+    [size: size, bytes: bytes]
 }
-'''
 
-tasks.register('releaseDesktop') {
+def nativeOptions = [
+    '-Dorg.lwjgl.librarypath=<natives>',
+    '-Djava.library.path=<natives>',
+    '-Dnatives.preferOsLibraries=true',
+    '-Dcom.jme3.NativeLibraryExtractionFolder=<natives>',
+    '-Dcom.jme3.ExtractNativeLibraries=false'
+]
+
+def prepareNatives = { File destination, List<File> jars, String platform, String architecture ->
+    def osNames = platform == 'mac' ? ['mac', 'macos', 'osx'] : [platform]
+    def archNames = architecture == 'amd64' ? ['x64', 'x86_64', 'amd64'] : ['arm64', 'aarch64']
+    def suffix = [windows: '.dll', linux: '.so', mac: '.dylib'][platform]
+    destination.mkdirs()
+    jars.each { jar ->
+        new ZipFile(jar).withCloseable { zip ->
+            zip.entries().each { entry ->
+                String[] parts = entry.name.split('/')
+                String name = parts[-1]
+                if (name.endsWith(suffix) && parts.toList().collate(2, 1, false).any {
+                    it[0] in osNames && it[1] in archNames
+                }) {
+                    File library = new File(destination, name)
+                    byte[] content = zip.getInputStream(entry).withCloseable { it.bytes }
+                    if (library.exists() && !Arrays.equals(library.bytes, content)) {
+                        throw new GradleException("Conflicting native libraries named ${name} in the ${platform} release.")
+                    }
+                    if (!library.exists()) library.bytes = content
+                }
+            }
+        }
+    }
+}
+
+def prepareRunnableJar = { File source, File target, String mainClass, List<File> libs ->
+    def manifest = new Manifest()
+    manifest.mainAttributes.putValue('Manifest-Version', '1.0')
+    manifest.mainAttributes.putValue('Main-Class', mainClass)
+    manifest.mainAttributes.putValue('Class-Path', libs.collect { new URI(null, null, "libs/${it.name}", null).toASCIIString() }.join(' '))
+    target.withOutputStream { output ->
+        new ZipOutputStream(output).withCloseable { zip ->
+            def writeEntry = { String name, Closure write ->
+                def entry = new ZipEntry(name)
+                entry.timeLocal = LocalDateTime.of(1980, 1, 2, 0, 0)
+                zip.putNextEntry(entry)
+                write()
+                zip.closeEntry()
+            }
+            writeEntry('META-INF/MANIFEST.MF') { manifest.write(zip) }
+            new ZipFile(source).withCloseable { original ->
+                original.entries().each { entry ->
+                    if (entry.name != 'META-INF/MANIFEST.MF') {
+                        writeEntry(entry.name) { original.getInputStream(entry).withCloseable { it.transferTo(zip) } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+def pngIcon = { File file, int size ->
+    def image = ImageIO.read(rootProject.file('icon.png'))
+    if (image == null) throw new GradleException('The game icon must be a readable PNG.')
+    def square = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+    double scale = (double) size / Math.max(image.width, image.height)
+    int width = Math.max(1, Math.round(image.width * scale) as int)
+    int height = Math.max(1, Math.round(image.height * scale) as int)
+    def graphics = square.createGraphics()
+    try {
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        graphics.drawImage(image, (size - width).intdiv(2), (size - height).intdiv(2), width, height, null)
+    } finally {
+        graphics.dispose()
+    }
+    ImageIO.write(square, 'png', file)
+}
+
+def quoteShell = { String value -> "'" + value.replace("'", "'\"'\"'") + "'" }
+def makeExecutable = { File file ->
+    if (!file.setExecutable(true) && hostPlatform != 'windows') {
+        throw new GradleException("Could not make ${file.name} executable.")
+    }
+}
+def writeLauncher = { File launcher, String install, String java, String exeName, List<String> options, boolean extract ->
+    def flags = options.collect(quoteShell).join(' ')
+    def nativeFlags = extract ? nativeOptions.collect { "\"${it.replace('<natives>', '\$PWD/natives')}\"" }.join(' ') : ''
+    launcher.setText('''#!/bin/bash
+set -e
+cd -- "$(dirname -- "$0")/INSTALL"
+JVM_OPTIONS=(FLAGS NATIVE_FLAGS)
+if [[ -f EXE_NAME.l4j.ini ]]; then
+    while IFS= read -r option || [[ -n "$option" ]]; do
+        option=${option%$'\\r'}
+        case "$option" in ''|'#'*) continue ;; esac
+        JVM_OPTIONS+=("$option")
+    done < EXE_NAME.l4j.ini
+fi
+if [[ -n "${PACKAGER_JVM_OPTIONS:-}" ]]; then
+    export _JAVA_OPTIONS="${_JAVA_OPTIONS:+${_JAVA_OPTIONS} }${PACKAGER_JVM_OPTIONS}"
+fi
+exec "JAVA" "${JVM_OPTIONS[@]}" "-Dapp.dir=$PWD" -jar game-release.jar "$@"
+'''.replace('INSTALL', install).replace('NATIVE_FLAGS', nativeFlags).replace('FLAGS', flags)
+        .replace('EXE_NAME', exeName).replace('"JAVA"', '"' + java + '"'), 'UTF-8')
+    makeExecutable(launcher)
+}
+
+def work
+def output
+def target
+def proton
+def wrapLinux
+def exeName
+def jvmOptions
+def extractNatives
+def packagerOutput
+def cleanup = tasks.register('cleanDesktopReleaseWork') {
+    doLast { if (work != null) project.delete(work) }
+}
+
+tasks.named('releaseDesktop').configure {
     group = 'distribution'
-    description = 'Build a standalone game or Steam depot with Conveyor.'
+    description = 'Build a standalone game or Steam depot with JavaPackager.'
     dependsOn(stage)
-    doLast {
+    finalizedBy(cleanup)
+    notCompatibleWithConfigurationCache('JavaPackager 2.0 uses Gradle project APIs during packaging.')
+
+    doFirst {
         String profile = providers.gradleProperty('jmeReleaseProfile').getOrElse('standalone')
-        String target = providers.gradleProperty('jmeReleaseTarget').getOrElse('')
-        String machine = targets[target]
+        target = providers.gradleProperty('jmeReleaseTarget').getOrElse('')
+        def machine = targets[target]
         if (!(profile in ['standalone', 'steam']) || !machine) {
             throw new GradleException("Set jmeReleaseProfile to standalone or steam and jmeReleaseTarget to one of ${targets.keySet().join(', ')}.")
         }
-        boolean proton = target == 'linux-proton-x64'
+        proton = target == 'linux-proton-x64'
         if (profile == 'steam' && proton) {
             throw new GradleException('Use windows-x64 for Steam Proton. Steam selects and launches its Proton runtime.')
         }
-        String gamePlatform = machine.startsWith('mac.') ? 'macos' : machine.substring(0, machine.indexOf('.'))
+        String platform = machine[0]
+        String architecture = machine[1]
+        String gamePlatform = platform == 'mac' ? 'macos' : platform
         if (!supportedPlatforms.contains(gamePlatform)) throw new GradleException("Enable ${gamePlatform} in the game launcher before exporting ${target}.")
-        boolean wrapLinux = profile == 'standalone' && target.startsWith('linux-')
+        wrapLinux = profile == 'standalone' && target.startsWith('linux-')
+        if (java.toolchain.languageVersion.get().asInt() > 25 ||
+                providers.gradleProperty('jmeReleaseJava').getOrElse('25') != '25') {
+            throw new GradleException('Desktop releases bundle Temurin 25. Select game bytecode compatible with Java 25.')
+        }
+        if (providers.gradleProperty('jmeReleaseSign').getOrElse('false').toBoolean()) {
+            throw new GradleException('Sign the completed Windows executable or macOS app with your signing tools.')
+        }
+        def initialHeap = readHeapSize('jmeReleaseXms')
+        def maximumHeap = readHeapSize('jmeReleaseXmx')
+        String heapPercentage = providers.gradleProperty('jmeReleaseMaxRamPercentage').orNull
+        if (initialHeap && maximumHeap && initialHeap.bytes > maximumHeap.bytes) {
+            throw new GradleException('jmeReleaseXms must be less than or equal to jmeReleaseXmx.')
+        }
+        if (heapPercentage != null) {
+            if (maximumHeap) throw new GradleException('Choose either jmeReleaseXmx or jmeReleaseMaxRamPercentage.')
+            if (!(heapPercentage ==~ /[0-9]+(?:\.[0-9]+)?/) || new BigDecimal(heapPercentage) <= 0 || new BigDecimal(heapPercentage) > 100) {
+                throw new GradleException('Set jmeReleaseMaxRamPercentage to a number greater than 0 and at most 100.')
+            }
+        }
+        jvmOptions = ['-XX:+UseCompactObjectHeaders']
+        if (initialHeap) jvmOptions.add("-Xms${initialHeap.size}".toString())
+        if (maximumHeap) jvmOptions.add("-Xmx${maximumHeap.size}".toString())
+        if (heapPercentage) jvmOptions.add("-XX:MaxRAMPercentage=${heapPercentage}".toString())
+        if (platform == 'mac') jvmOptions.add('-XstartOnFirstThread')
+
         String appId = project.group.toString()
-        String exeName = 'game-' + appId.tokenize('.').last().toLowerCase(Locale.ROOT).replaceAll(/[^a-z0-9-]/, '-')
-        def sign = providers.gradleProperty('jmeReleaseSign').getOrElse('false').toBoolean()
-        String localMacSigning = machine.startsWith('mac.') && !sign ? """
-app.mac.sign = true
-app.mac.signing-key = derived
-app.mac.certificate = ${quote("self signed by CN=${appId}")}
-""" : ''
-        def extract = providers.gradleProperty('jmeReleaseExtractNatives').getOrElse('false').toBoolean()
-        int gameJava = java.toolchain.languageVersion.get().asInt()
-        int releaseJava = providers.gradleProperty('jmeReleaseJava').map { it.toInteger() }.getOrElse(Math.max(21, gameJava))
-        if (releaseJava < gameJava || !jdkPins.containsKey(releaseJava.toString())) {
-            throw new GradleException("Choose a pinned release JDK (${jdkPins.keySet().join(', ')}) compatible with Java ${gameJava} bytecode.")
-        }
-        def components = machine.tokenize('.')
-        File targetJdk = getJdk(releaseJava, components[0], components[1])
-        File linkerJdk = hostPlatform == components[0] && hostArch == components[1]
-            ? targetJdk : getJdk(releaseJava, hostPlatform, hostArch)
-        String mainClass = application.mainClass.get()
-        List<String> jars = [gameJar.get().archiveFile.get().asFile.name]
-        jars.addAll(runtimeClasspath.files.findAll { it.name.endsWith('.jar') }.collect { it.name })
-        File output = layout.buildDirectory.dir("releases/${profile}/${target}").get().asFile
+        exeName = 'game-' + appId.tokenize('.').last().toLowerCase(Locale.ROOT).replaceAll(/[^a-z0-9-]/, '-')
+        String vendor = providers.gradleProperty('jmeReleaseVendor').getOrElse(appId)
+        jvmOptions.addAll(["-Dapp.version=${project.version}".toString(), "-Dapp.fsname=${exeName}".toString(),
+            "-Dapp.displayName=${rootProject.name}".toString(), "-Dapp.vendor=${vendor}".toString()])
+
+        output = layout.buildDirectory.dir("releases/${profile}/${target}").get().asFile
         output.parentFile.mkdirs()
-        File work = Files.createTempDirectory(output.parentFile.toPath(), '.conveyor-').toFile()
-        File previous = new File(work, 'previous')
-        boolean preserveWork = false
-        try {
-            File config = new File(work, 'conveyor.conf')
-            File icon = new File(work, 'release-icon.png')
-            def original = ImageIO.read(rootProject.file('icon.png'))
-            if (original == null) throw new GradleException('The game icon must be a readable PNG.')
-            def square = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB)
-            def scale = 512d / Math.max(original.width, original.height)
-            int width = Math.max(1, Math.round(original.width * scale) as int)
-            int height = Math.max(1, Math.round(original.height * scale) as int)
-            def graphics = square.createGraphics()
-            try {
-                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
-                graphics.drawImage(original, (512 - width).intdiv(2), (512 - height).intdiv(2), width, height, null)
-            } finally {
-                graphics.dispose()
-            }
-            ImageIO.write(square, 'png', icon)
-            List<String> inputs = jars.collect { path(new File(stagedJars.get().asFile, it)) }
-            config.setText("""
-conveyor.compatibility-level = 23
-app {
-    rdns-name = ${quote(appId)}
-    display-name = ${quote(rootProject.name)}
-    fsname = ${quote(exeName)}
-    version = ${quote(project.version)}
-    vendor = ${quote(providers.gradleProperty('jmeReleaseVendor').getOrElse(appId))}
-    sign = ${sign}
-    updates = none
-    site.base-url = "http://localhost:8080/"
-    icons = ${quote(path(icon))}
-    machines = ${JsonOutput.toJson([machine])}
-    inputs = ${JsonOutput.toJson(inputs)}
-    jvm {
-        ${machine}.inputs = [${quote(path(targetJdk))}]
-        linker-jdk.${hostPlatform}.${hostArch}.inputs = [${quote(path(linkerJdk))}]
-        gui {
-            main-class = ${quote(mainClass)}
-            exe-name = ${quote(exeName)}
-            class-path = ${JsonOutput.toJson(jars)}
+        work = Files.createTempDirectory(output.parentFile.toPath(), '.javapackager-').toFile()
+        packagerOutput = new File(work, 'package')
+        File jar = new File(work, 'game-release.jar')
+        File mainJar = gameJar.get().archiveFile.get().asFile
+        File libs = new File(work, 'libs')
+        project.copy {
+            from(stagedJars)
+            exclude(mainJar.name)
+            into(libs)
         }
-        modules += java.desktop
-        modules += jdk.unsupported
-        mac.options += "-XstartOnFirstThread"
-        extract-native-libraries = false
+        libs.mkdirs()
+        List<File> runtimeJars = runtimeClasspath.files.findAll { it.name.endsWith('.jar') }.collect { new File(libs, it.name) }
+        prepareRunnableJar(mainJar, jar, application.mainClass.get(), runtimeJars)
+
+        def resources = [libs]
+        extractNatives = providers.gradleProperty('jmeReleaseExtractNatives').getOrElse('false').toBoolean()
+        if (extractNatives) {
+            File natives = new File(work, 'natives')
+            prepareNatives(natives, runtimeJars, platform, architecture)
+            resources.add(natives)
+        }
+        File png = new File(work, 'icon.png')
+        pngIcon(png, platform == 'windows' ? 256 : 512)
+        byte[] image = png.bytes
+
+        setAppName(exeName)
+        setDisplayName(rootProject.name)
+        setOrganizationName(vendor)
+        setVersion(project.version.toString())
+        setMainClass(application.mainClass.get())
+        setPlatform(packager.platform.class.valueOf(platform))
+        setArch(packager.arch.class.valueOf(architecture == 'aarch64' ? 'aarch64' : 'x64'))
+        setOutputDirectory(packagerOutput)
+        setAssetsDir(new File(work, 'assets'))
+        setRunnableJar(jar)
+        setCopyDependencies(false)
+        setAdditionalResources(resources)
+        setGenerateInstaller(false)
+        setBundleJre(true)
+        setModules(['java.se', 'jdk.unsupported', 'jdk.crypto.ec', 'jdk.localedata'])
+        setJreMinVersion('25')
+        File hostJdk = getJdk(hostPlatform, hostArch, work)
+        setPackagingJdk(hostJdk)
+        setJdkPath(platform == hostPlatform && architecture == hostArch ? hostJdk : getJdk(platform, architecture, work))
+
+        if (platform == 'windows') {
+            File workdir = configurations.named('launch4jBin').get().singleFile
+            if (project.ext.jmeFileSha256(workdir) != launch4jWorkdirs[workdir.name]) {
+                throw new GradleException("No matching SHA-256 pin for ${workdir.name}.")
+            }
+            File ico = new File(work, 'icon.ico')
+            ByteBuffer header = ByteBuffer.allocate(22).order(ByteOrder.LITTLE_ENDIAN)
+            header.putShort((short) 0).putShort((short) 1).putShort((short) 1)
+            header.putInt(0).putShort((short) 1).putShort((short) 32).putInt(image.length).putInt(22)
+            ico.withOutputStream {
+                it.write(header.array())
+                it.write(image)
+            }
+            def config = packager.winConfig
+            config.icoFile = ico
+            config.wrapJar = false
+            setClasspath(jar.name)
+            def options = jvmOptions.collect { it.replace('%', '%%') } + ['-Dapp.dir="%EXEDIR%/."']
+            if (extractNatives) options += nativeOptions.collect { it.replace('<natives>', '"%EXEDIR%/natives"') }
+            setVmArgs(options)
+        } else if (platform == 'mac') {
+            File icns = new File(work, 'icon.icns')
+            ByteBuffer header = ByteBuffer.allocate(16).put('icns'.getBytes('US-ASCII')).putInt(image.length + 16)
+                .put('ic09'.getBytes('US-ASCII')).putInt(image.length + 8)
+            icns.withOutputStream {
+                it.write(header.array())
+                it.write(image)
+            }
+            File launcher = new File(work, exeName)
+            writeLauncher(launcher, '../Resources', '../PlugIns/jre.jre/Contents/Home/bin/java', exeName, jvmOptions, extractNatives)
+            def config = packager.macConfig
+            config.appId = appId
+            config.icnsFile = icns
+            config.customLauncher = launcher
+            config.relocateJar = false
+            config.codesignApp = false
+            config.infoPlist.bundlePackageType = config.infoPlist.bundlePackageType.class.valueOf('APPL')
+            setMacConfig(config)
+        } else {
+            def config = packager.linuxConfig
+            config.pngFile = png
+            config.wrapJar = false
+            setLinuxConfig(config)
+        }
     }
-}
-${localMacSigning}
-${extract ? nativeSettings : ''}
-""", 'UTF-8')
-            def extra = providers.gradleProperty('jmeConveyorConfig').orNull
-            if (extra) {
-                File extraFile = rootProject.file(extra)
-                if (!extraFile.isFile()) throw new GradleException("Conveyor configuration not found: ${extraFile}")
-                config.append("include required(file(${quote(path(extraFile))}))\n", 'UTF-8')
+
+    doLast {
+        File artifact = new File(packagerOutput, exeName)
+        if (!artifact.isDirectory()) throw new GradleException('JavaPackager did not generate an application directory.')
+        boolean mac = target.startsWith('macos-')
+        File macApp = mac ? new File(artifact, "${exeName}.app") : null
+        File bundledJava = mac ? new File(macApp, 'Contents/PlugIns/jre.jre/Contents/Home') : new File(artifact, 'jre')
+        // JavaPackager strips jlink's legal directory. Keep the target JDK's redistribution notices.
+        project.copy {
+            from(new File(getJdkPath(), 'legal'))
+            into(new File(bundledJava, 'legal'))
+        }
+        if (mac && hostPlatform == 'mac') {
+            execOperations.exec { commandLine 'codesign', '--force', '--deep', '--sign', '-', macApp }
+        }
+        if (target.startsWith('linux-') && !wrapLinux) {
+            writeLauncher(new File(artifact, exeName), '.', 'jre/bin/java', exeName, jvmOptions, extractNatives)
+        }
+        if (target == 'windows-x64') {
+            new File(artifact, "${exeName}.l4j.ini").setText('%PACKAGER_JVM_OPTIONS%\n', 'UTF-8')
+        }
+        if (wrapLinux) {
+            File launcherTools = new File(artifact, 'launcher-tools')
+            launcherTools.mkdirs()
+            String executable = 'launcher-tools/launch-game'
+            if (proton) {
+                executable = 'jre/bin/java.exe'
+                if (!new File(artifact, executable).isFile()) throw new GradleException('The Windows runtime is missing java.exe.')
+                Files.deleteIfExists(new File(artifact, "${exeName}.exe").toPath())
+            } else {
+                Files.deleteIfExists(new File(artifact, exeName).toPath())
+                writeLauncher(new File(artifact, executable), '..', 'jre/bin/java', exeName, jvmOptions, extractNatives)
             }
-            File artifact = new File(work, 'app')
-            File conveyor = getConveyor()
-            String targetTask = machine.substring(0, machine.indexOf('.')) + '-app'
-            execOperations.exec {
-                workingDir work
-                standardInput = System.in
-                commandLine conveyor, '-f', config, '--parallelism=2', "-Kapp.machines=${machine}"
-                if (profile == 'steam') args '-Kapp.updates=none', "-Kapp.${components[0]}.updates=none"
-                def agreement = providers.gradleProperty('jmeConveyorLicenseAgreement').orNull
-                if (agreement) args "--agree-to-license=${agreement}"
-                args 'make', targetTask, "--output-dir=${artifact.absolutePath}"
+            Files.copy(rootProject.file('gradle/libs/umu-cli.py').toPath(), new File(launcherTools, 'umu-cli.py').toPath())
+            String runtime = target == 'linux-arm64' ? 'steamrt4-arm64' : 'steamrt4'
+            def runtimeArchive = steamRuntimes[runtime]
+            def bundles = [umu: project.ext.jmeUmuArchive, runtime: [
+                url: "https://repo.steampowered.com/steamrt4/images/${steamRuntimeVersion}/${runtimeArchive[0]}",
+                sha256: runtimeArchive[1]
+            ]]
+            if (proton) bundles.proton = protonRelease
+            def archives = bundles.collectEntries { name, specification ->
+                String filename = specification.url.tokenize('/').last()
+                File archive = new File(tools.get().asFile, filename)
+                downloadVerified(specification.url, specification.sha256, archive)
+                Files.copy(archive.toPath(), new File(launcherTools, filename).toPath())
+                [(name): [file: filename, sha256: specification.sha256]]
             }
-            if (wrapLinux) {
-                def filename = proton ? "${exeName}.exe" : exeName
-                File executable = project.fileTree(artifact).matching { include "**/${filename}" }.singleFile
-                String relative = artifact.toPath().relativize(executable.toPath()).toString().replace(File.separatorChar, '/' as char)
-                def umu = project.ext.jmeUmuArchive
-                File launcherTools = new File(artifact, 'launcher-tools')
-                launcherTools.mkdirs()
-                Files.copy(rootProject.file('gradle/libs/umu-cli.py').toPath(), new File(launcherTools, 'umu-cli.py').toPath())
-                File launcher = new File(artifact, 'play')
-                String settings = proton
-                    ? '''unset UMU_NO_PROTON RUNTIMEPATH
-export GAMEID=umu-default STORE=none PROTON_VERB=waitforexitandrun
-export PROTONPATH="${PROTONPATH:-UMU-Proton}"
-export WINEPREFIX="${WINEPREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/APP_ID/proton}"
+            def manifest = [runtime: runtime, archives: archives]
+            if (proton) manifest.java = [options: jvmOptions + (extractNatives ? nativeOptions : []), ini: "${exeName}.l4j.ini"]
+            new File(launcherTools, 'bundle.json').setText(JsonOutput.toJson(manifest), 'UTF-8')
+            String launcherName = '[GAME_NAME_FULL]'.toLowerCase(Locale.ROOT).replaceAll(/[ _-]+/, '-').replaceAll(/-+$/, '')
+            File launcher = new File(artifact, launcherName)
+            if (launcher.exists()) launcher = new File(artifact, launcherName + '-game')
+            String settings = proton ? '''export WINEPREFIX="${WINEPREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/@JME_WINE_DIR@/proton}"
 export STEAM_COMPAT_INSTALL_PATH="$root"
-mkdir -p "$WINEPREFIX"
-'''
-                    : """unset RUNTIMEPATH
-export UMU_NO_PROTON=1
-export PROTONPATH=${target == 'linux-arm64' ? 'umu-steamrt4-arm64' : 'umu-steamrt4'}
-"""
-                String executablePath = "'" + relative.replace("'", "'\"'\"'") + "'"
-                launcher.setText('''#!/bin/sh
+''' : ''
+            String prefix = 'jme-' + project.group.toString().toLowerCase(Locale.ROOT).replaceAll(/[^a-z0-9._-]/, '-')
+            launcher.setText('''#!/bin/sh
 set -eu
 cd -- "$(dirname -- "$0")"
 root=$(pwd -P)
-''' + settings.replace('APP_ID', 'jme-' + appId.toLowerCase(Locale.ROOT).replaceAll(/[^a-z0-9._-]/, '-')) +
-                    "exec python3 \"\$root/launcher-tools/umu-cli.py\" --download '${umu.url}' '${umu.sha256}' " +
-                    '"$root"/' +
-                    executablePath + ' "$@"\n', 'UTF-8')
-                if (!launcher.setExecutable(true) && !System.getProperty('os.name').toLowerCase(Locale.ROOT).startsWith('windows')) {
-                    throw new GradleException('Could not make the standalone Linux launcher executable.')
-                }
-            }
-            if (!artifact.isDirectory()) throw new GradleException('Conveyor did not generate an application directory.')
-            if (output.exists()) Files.move(output.toPath(), previous.toPath())
-            try {
-                Files.move(artifact.toPath(), output.toPath())
-            } catch (IOException failure) {
-                if (previous.exists()) {
-                    try {
-                        Files.move(previous.toPath(), output.toPath())
-                    } catch (IOException rollback) {
-                        preserveWork = true
-                        logger.error("Previous desktop release is still available in ${previous}")
-                        failure.addSuppressed(rollback)
-                    }
-                }
-                throw failure
-            }
-            logger.lifecycle("Desktop release written to ${output}")
-        } finally {
-            if (!preserveWork) project.delete(work)
+''' + settings.replace('@JME_WINE_DIR@', prefix) + 'exec python3 "$root/launcher-tools/umu-cli.py" --bundled "$root"/' +
+                quoteShell(executable) + ' "$@"\n', 'UTF-8')
+            makeExecutable(launcher)
         }
+
+        File previous = new File(work, 'previous')
+        if (output.exists()) Files.move(output.toPath(), previous.toPath())
+        try {
+            Files.move(artifact.toPath(), output.toPath())
+        } catch (IOException failure) {
+            if (previous.exists()) {
+                try {
+                    Files.move(previous.toPath(), output.toPath())
+                } catch (IOException rollback) {
+                    logger.error("Previous desktop release is still available in ${previous}")
+                    work = null
+                    failure.addSuppressed(rollback)
+                }
+            }
+            throw failure
+        }
+        logger.lifecycle("Desktop release written to ${output}")
     }
 }

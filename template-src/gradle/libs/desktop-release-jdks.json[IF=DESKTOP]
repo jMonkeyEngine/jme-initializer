@@ -1,22 +1,17 @@
 {
-  "21": {
-    "version": "21.0.13.1+2",
-    "sha256": {
-      "linux-amd64": "bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e",
-      "linux-aarch64": "8c72816a6b308842d5ed1f13e5826b69c567da4784f7238d7e800efa71fe54b1",
-      "mac-amd64": "1b5eff1741bb83d32e2e19aade71452bb42e40f047c01d3e178d438304c9a26d",
-      "mac-aarch64": "48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14",
-      "windows-amd64": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2"
-    }
+  "version": "25.0.5.1+2",
+  "sha256": {
+    "linux-amd64": "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0",
+    "linux-aarch64": "c37879e0d08eeb1baa69fcbb7758cd455b7b1c0ceab1e2a136ccb1713c530984",
+    "mac-amd64": "b4b96fb7b9babd1b4faab1238e1835d0d7dd77b0690d220643c749a9ac00db36",
+    "mac-aarch64": "248353ea41be39d5d2c1c67c7ce0ae4d1668966aacd0c5308464bc1be42f677b",
+    "windows-amd64": "849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b"
   },
-  "25": {
-    "version": "25.0.5.1+2",
-    "sha256": {
-      "linux-amd64": "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0",
-      "linux-aarch64": "c37879e0d08eeb1baa69fcbb7758cd455b7b1c0ceab1e2a136ccb1713c530984",
-      "mac-amd64": "b4b96fb7b9babd1b4faab1238e1835d0d7dd77b0690d220643c749a9ac00db36",
-      "mac-aarch64": "248353ea41be39d5d2c1c67c7ce0ae4d1668966aacd0c5308464bc1be42f677b",
-      "windows-amd64": "849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b"
-    }
+  "jmodsSha256": {
+    "linux-amd64": "dc3ddb2debedd571473622a77e847dc6627959e7031f0a8ff17ad88b8f4f7f20",
+    "linux-aarch64": "f82ed3990f3921f04936727c65943f4ee76a9aefca246d49e9fe9990f1187f41",
+    "mac-amd64": "e6bed093f82af7f89f010e2845a7ebb12659cd795495be342a546eccf157d3b8",
+    "mac-aarch64": "a0ed7960eb9c59bdbebfdb11597760ef76de4a2ac45487fa9cbeabf58ebe4e1a",
+    "windows-amd64": "27262773630249d4173336a35dd8c10636f18a167a648b1dede6380c07d0f39e"
   }
 }

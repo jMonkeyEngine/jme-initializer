@@ -1,12 +1,16 @@
-plugins { application }
+plugins {
+    application
+    id("io.github.javapackager") version "2.0.0"
+}
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of([JAVA_VERSION]))
 }
 tasks.withType<JavaCompile>().configureEach { options.release.set([JAVA_VERSION]) }
 application {
     mainClass.set("[GAME_PACKAGE].desktop.DesktopLauncher")
-    if (System.getProperty("os.name").lowercase().contains("mac")) {
-        applicationDefaultJvmArgs = listOf("-XstartOnFirstThread")
+    applicationDefaultJvmArgs = buildList {
+        if ([JAVA_VERSION] >= 25) add("-XX:+UseCompactObjectHeaders")
+        if (System.getProperty("os.name").lowercase().contains("mac")) add("-XstartOnFirstThread")
     }
 }
 dependencies {
@@ -15,6 +19,7 @@ dependencies {
 }
 apply(from = rootProject.file("gradle/libs/desktop-assets.gradle"))
 apply(from = rootProject.file("gradle/libs/verified-download.gradle"))
+tasks.register<io.github.javapackager.gradle.PackageTask>("releaseDesktop")
 apply(from = rootProject.file("gradle/libs/desktop-release.gradle"))
 [IF=WINDOWS]apply(from = rootProject.file("gradle/libs/windows-proton.gradle"))
 [/IF=WINDOWS]
