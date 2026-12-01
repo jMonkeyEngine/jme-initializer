@@ -35,7 +35,7 @@ Use the Library JSON catalog to find repository IDs and read each module's detai
 
 ## Set up and verify
 
-Read the [build and playtest reference](references/build-and-test.md) before running Gradle. Check the actual execution host and prerequisites for each selected target. Reuse a compatible JDK for the wrapper or bootstrap a verified JDK 21 locally. Let the project's configured resolver provision missing toolchains.
+Read the [build and playtest reference](references/build-and-test.md) before running Gradle. Check the actual execution host and prerequisites for each selected target. Reuse a compatible JDK for the wrapper or bootstrap a verified JDK 21 locally. The starter defaults to Java 11 source and bytecode compatibility. Let Foojay provision the project's JDK 25 toolchain when missing.
 
 Compile and package what the host supports. Test Windows natively or through the generated compatibility task on x86-64 Linux. Test Linux natively or in Windows with WSL 2 and working WSLg. Use macOS for macOS playtests and macOS with Xcode for native iOS builds and tests, including legacy. For Android, distinguish the installed build SDK from an available emulator or device. Tell the user which prerequisite is missing whenever it blocks a requested build or playtest, and continue with the targets the environment supports.
 

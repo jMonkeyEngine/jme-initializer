@@ -21,10 +21,11 @@
         {"id": "android", "name": "Android", "launcher": "android"},
         {"id": "ios", "name": "iOS", "launcher": "ios", "legacyOption": true}
       ],
+      "javaToolchainVersion": 25,
       "javaVersions": [
-        {"version": 11, "name": "Java 11", "platforms": ["windows", "linux", "macos", "android", "ios"], "androidMinSdk": 30},
+        {"version": 11, "name": "Java 11", "recommended": true, "platforms": ["windows", "linux", "macos", "android", "ios"], "androidMinSdk": 30},
         {"version": 21, "name": "Java 21", "platforms": ["windows", "linux", "macos", "android", "ios"], "androidMinSdk": 35},
-        {"version": 25, "name": "Java 25", "recommended": true, "platforms": ["windows", "linux", "macos"]}
+        {"version": 25, "name": "Java 25", "platforms": ["windows", "linux", "macos"]}
       ],
       "renderers": [
         {

@@ -1,6 +1,6 @@
 # [GAME_NAME_FULL]
 
-jMonkeyEngine [JME_VERSION], Java [JAVA_VERSION].
+jMonkeyEngine [JME_VERSION], Java [JAVA_VERSION] source and bytecode compatibility.
 
 `app` contains shared game code. Put models, textures, and sounds under
 `game-assets/src/main/assets/` and refer to them by their relative asset paths.
@@ -12,7 +12,8 @@ Use a compatible host JDK to start the Gradle wrapper. JDK 21 is the recommended
 baseline. Set `JAVA_HOME` and check `./gradlew --version` on macOS/Linux or
 `.\gradlew.bat --version` in PowerShell. If you need a JDK, use a verified
 [Temurin 21 archive](https://adoptium.net/temurin/releases/?version=21).
-Once Gradle starts, Foojay provisions the selected compilation and runtime toolchains.
+Once Gradle starts, it uses JDK [JAVA_TOOLCHAIN_VERSION] for compilation and
+desktop development runs. Foojay provisions that JDK when it is missing.
 
 [IF=DESKTOP]## Desktop
 
@@ -21,7 +22,8 @@ Use `./gradlew :platform-desktop:run` on macOS/Linux and
 
 Use `:app:jar :platform-desktop:jar` for JVM artifacts on any of these hosts.
 Use `:platform-desktop:installDist` or `:platform-desktop:distZip` on the target OS
-for a distribution. The macOS launcher sets `-XstartOnFirstThread`. Linux playtests
+for a distribution. Launch these distributions with Java [JAVA_TOOLCHAIN_VERSION].
+The macOS launcher sets `-XstartOnFirstThread`. Linux playtests
 on Windows can use a WSL 2 distribution with working WSLg.
 [IF=WINDOWS]
 To build and test the Windows launcher from x86-64 Linux, run
@@ -76,7 +78,7 @@ The ordinary APK ships the shared data in its Android `assets/` directory.
 For Google Play, use `:platform-android:bundleRelease -PjmePlayAssets=true` to
 put it in the install-time `game_assets` pack separate from the base module.
 
-This template targets API [ANDROID_TARGET_SDK] with minSdk [ANDROID_MIN_SDK]. Java 25 is desktop-only.
+This template targets API [ANDROID_TARGET_SDK] with minSdk [ANDROID_MIN_SDK].
 Keep shared code within Android's available APIs.
 Replace the root `icon.png` whenever the game icon changes. The Android build regenerates
 all launcher-icon densities automatically; `:platform-android:generateAndroidLauncherIcons`
@@ -87,7 +89,7 @@ can also be run directly.
 
 Native application builds for both iOS backends require macOS with full Xcode and
 the iOS SDK. Simulator playtests also need an installed iOS Simulator runtime.
-libJGLIOS provisions its specialized GraalVM toolchain.
+libJGLIOS provisions a separate GraalVM toolchain for Native Image.
 It copies the shared game assets into the application bundle as resource files.
 
 Use `:platform-ios:buildIosSimulatorApp` to build the simulator application and

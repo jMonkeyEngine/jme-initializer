@@ -75,6 +75,7 @@ export class InitializerConfig {
     public readonly foojayResolverVersion: string;
     public readonly androidGradlePluginVersion: string;
     public readonly platforms: readonly PlatformDefinition[];
+    public readonly javaToolchainVersion: number;
     public readonly javaVersions: readonly JavaVersionDefinition[];
     public readonly renderers: readonly RendererDefinition[];
     public readonly requiredModules: readonly EngineModuleDefinition[];
@@ -118,13 +119,14 @@ export class InitializerConfig {
         const platformIds: Set<string> = new Set(this.platforms.map((item: PlatformDefinition): string => item.id));
         const moduleTargets: Set<string> = new Set(['app', ...this.platforms.map((item: PlatformDefinition): string => item.launcher)]);
 
+        this.javaToolchainVersion = InitializerConfig.integer(root.javaToolchainVersion, 'javaToolchainVersion', 8, 100);
         this.javaVersions = InitializerConfig.array(root.javaVersions, 'javaVersions').map((value: unknown, index: number): JavaVersionDefinition => {
             const item: Record<string, unknown> = InitializerConfig.record(value, `javaVersions[${index}]`);
             const platforms: string[] = InitializerConfig.references(item.platforms, `javaVersions[${index}].platforms`, platformIds);
             const androidMinSdk: number | undefined = item.androidMinSdk === undefined ? undefined
                 : InitializerConfig.integer(item.androidMinSdk, `javaVersions[${index}].androidMinSdk`, 21, 100);
             return {
-                version: InitializerConfig.integer(item.version, `javaVersions[${index}].version`, 8, 100),
+                version: InitializerConfig.integer(item.version, `javaVersions[${index}].version`, 8, this.javaToolchainVersion),
                 name: InitializerConfig.text(item.name, `javaVersions[${index}].name`),
                 recommended: item.recommended === true,
                 platforms,

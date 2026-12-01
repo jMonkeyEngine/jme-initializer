@@ -246,7 +246,9 @@ tasks.named('releaseDesktop').configure {
         String gamePlatform = platform == 'mac' ? 'macos' : platform
         if (!supportedPlatforms.contains(gamePlatform)) throw new GradleException("Enable ${gamePlatform} in the game launcher before exporting ${target}.")
         wrapLinux = profile == 'standalone' && target.startsWith('linux-')
-        if (java.toolchain.languageVersion.get().asInt() > 25 ||
+        def compileJava = tasks.named('compileJava', org.gradle.api.tasks.compile.JavaCompile).get()
+        int bytecodeVersion = compileJava.options.release.getOrElse(JavaVersion.toVersion(compileJava.targetCompatibility).majorVersion.toInteger())
+        if (bytecodeVersion > 25 ||
                 providers.gradleProperty('jmeReleaseJava').getOrElse('25') != '25') {
             throw new GradleException('Desktop releases bundle Temurin 25. Select game bytecode compatible with Java 25.')
         }

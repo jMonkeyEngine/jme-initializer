@@ -6,7 +6,7 @@ Check the host and architecture from the shell where Gradle will run. Use `uname
 
 Try the project's `./gradlew --version` on macOS/Linux or `.\gradlew.bat --version` in PowerShell. Reuse the installed JDK if it can run the pinned wrapper and enabled plugins. JDK 21 is a compatible baseline for the generated project. Check the wrapper release in `gradle/wrapper/gradle-wrapper.properties` and the [Gradle compatibility table](https://docs.gradle.org/current/userguide/compatibility.html) for other Java versions.
 
-The wrapper downloads its pinned Gradle distribution and verifies `distributionSha256Sum`. The wrapper itself starts with the host's Java. Once Gradle starts, the project's [configured resolver](https://docs.gradle.org/current/userguide/toolchains.html#sub:download_repositories) provisions missing compilation and runtime toolchains. See the generated README for any additional iOS toolchain requirements.
+The wrapper downloads its pinned Gradle distribution and verifies `distributionSha256Sum`. The wrapper itself starts with the host's Java. Once Gradle starts, the project's Foojay resolver provisions its JDK 25 toolchain if needed. The compiler targets Java 11 by default. iOS Native Image uses the separate GraalVM toolchain documented in the generated README. [Gradle toolchains](https://docs.gradle.org/current/userguide/toolchains.html#sub:download_repositories)
 
 If a bootstrap JDK is needed, download a verified Temurin 21 archive for the execution host. The following archives are from the [Adoptium release](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2).
 
@@ -32,7 +32,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 .\gradlew.bat --version
 ```
 
-If toolchain selection fails after the wrapper starts, inspect `javaToolchains` and the actual project Java version. In WSL, provision a Linux JDK inside the distribution.
+If toolchain selection fails after the wrapper starts, use `./gradlew -q javaToolchains` (or `.\gradlew.bat -q javaToolchains`) in a Java module to inspect JDK availability. In WSL, provision a Linux JDK inside the distribution.
 
 ## Desktop
 

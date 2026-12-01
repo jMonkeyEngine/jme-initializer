@@ -12,7 +12,7 @@ const help = `Usage: node create-project.cjs --output project.zip [options]
   --jme-version VERSION         jMonkeyEngine version (default: configured release)
   --platforms IDS               Comma-separated IDs (default: all configured platforms)
   --ios-legacy                  Use the legacy native OpenGL ES bindings for iOS
-  --java VERSION                Java version (default: recommended)
+  --java VERSION                Java source compatibility (default: recommended)
   --renderer ID                 Renderer ID (default: recommended)
   --allocator ID                Allocator ID (default: recommended)
   --core-modules IDS            Comma-separated IDs (default: recommended modules)
@@ -52,7 +52,7 @@ export async function createProject(document: unknown, templates: Readonly<Recor
     const coreModules = values['core-modules'] === undefined
         ? defaultCoreModules(config.coreModules, expandedPlatforms) : list(values['core-modules']);
     const java = values.java === undefined ? config.recommendedJavaVersion(expandedPlatforms)?.version : Number(values.java);
-    if (java === undefined) throw new Error('No Java version supports all requested platforms.');
+    if (java === undefined) throw new Error('No Java source level supports all requested platforms.');
     const options = new ProjectOptions(config, values.name ?? 'My Game', values.package ?? '', expandedPlatforms, java,
         values.renderer ?? config.recommendedRenderer().id, modules, coreModules,
         values.allocator ?? config.recommendedAllocator().id, values['ios-legacy'] ?? false);

@@ -4,8 +4,7 @@ plugins {
     id("org.ngengine.libjglios") version "[LIBJGLIOS_PLUGIN_VERSION]"
 }
 java {
-    // GraalVM's generated entrypoints require a JDK 21 compiler even for Java 11 games.
-    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+    toolchain.languageVersion.set(JavaLanguageVersion.of([JAVA_TOOLCHAIN_VERSION]))
 }
 tasks.withType<JavaCompile>().configureEach { options.release.set([JAVA_VERSION]) }
 iOS {

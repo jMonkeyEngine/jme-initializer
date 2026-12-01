@@ -81,7 +81,7 @@ try {
     assert.match(await withTestData.file('app/build.gradle.kts')!.async('string'), /jme3-testdata:2026-10-31-3/);
     assert.match(await withTestData.file('build.gradle.kts')!.async('string'), /"jme3-testdata" -> "2026-10-31-3"/);
     execFileSync(process.execPath, [generator, '--output', custom, '--name', 'Example Game', '--package', 'org.example.game',
-        '--platforms', 'windows,ios', '--ios-legacy']);
+        '--platforms', 'windows,ios', '--java', '21', '--ios-legacy']);
     const selected = await JSZip.loadAsync(await readFile(custom), {checkCRC32: true});
     assert.ok(selected.file('app/src/main/java/org/example/game/Main.java'));
     assert.ok(selected.file('platform-desktop/build.gradle.kts'));
@@ -89,12 +89,28 @@ try {
     assert.equal(selected.file('game-assets/build.gradle.kts'), null);
     assert.ok(selected.file('game-assets/src/main/assets/assets-readme.txt'));
     assert.match(await selected.file('platform-ios/build.gradle.kts')!.async('string'), /getOrElse\(true\)/);
+    for (const module of ['app', 'platform-desktop', 'platform-ios']) {
+        const build = await selected.file(`${module}/build.gradle.kts`)!.async('string');
+        assert.match(build, /JavaLanguageVersion\.of\(25\)/);
+        assert.match(build, /options\.release\.set\(21\)/);
+    }
     execFileSync(process.execPath, [generator, '--output', linux, '--platforms', 'linux']);
     const linuxOnly = await JSZip.loadAsync(await readFile(linux), {checkCRC32: true});
     assert.equal(linuxOnly.file('gradle/libs/windows-proton.gradle'), null);
     assert.doesNotMatch(await linuxOnly.file('platform-desktop/build.gradle.kts')!.async('string'), /windows-proton/);
-    assert.match(await linuxOnly.file('platform-desktop/build.gradle.kts')!.async('string'), /JavaLanguageVersion\.of\(25\)/);
-    assert.match(await starter.file('platform-desktop/build.gradle.kts')!.async('string'), /JavaLanguageVersion\.of\(11\)/);
+    const linuxBuild = await linuxOnly.file('platform-desktop/build.gradle.kts')!.async('string');
+    assert.match(linuxBuild, /JavaLanguageVersion\.of\(25\)/);
+    assert.match(linuxBuild, /options\.release\.set\(11\)/);
+    assert.match(linuxBuild, /if \(25 >= 25\) add\("-XX:\+UseCompactObjectHeaders"\)/);
+    for (const module of ['app', 'platform-desktop', 'platform-ios']) {
+        const build = await starter.file(`${module}/build.gradle.kts`)!.async('string');
+        assert.match(build, /JavaLanguageVersion\.of\(25\)/);
+        assert.match(build, /options\.release\.set\(11\)/);
+    }
+    const android = await starter.file('platform-android/build.gradle.kts')!.async('string');
+    assert.match(android, /JavaLanguageVersion\.of\(25\)/);
+    assert.match(android, /sourceCompatibility = JavaVersion\.toVersion\(11\)/);
+    assert.match(android, /targetCompatibility = JavaVersion\.toVersion\(11\)/);
 } finally {
     await rm(temporary, {recursive: true, force: true});
 }

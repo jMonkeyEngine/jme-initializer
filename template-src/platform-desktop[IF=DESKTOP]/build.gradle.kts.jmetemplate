@@ -3,13 +3,13 @@ plugins {
     id("io.github.javapackager") version "2.0.0"
 }
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of([JAVA_VERSION]))
+    toolchain.languageVersion.set(JavaLanguageVersion.of([JAVA_TOOLCHAIN_VERSION]))
 }
 tasks.withType<JavaCompile>().configureEach { options.release.set([JAVA_VERSION]) }
 application {
     mainClass.set("[GAME_PACKAGE].desktop.DesktopLauncher")
     applicationDefaultJvmArgs = buildList {
-        if ([JAVA_VERSION] >= 25) add("-XX:+UseCompactObjectHeaders")
+        if ([JAVA_TOOLCHAIN_VERSION] >= 25) add("-XX:+UseCompactObjectHeaders")
         if (System.getProperty("os.name").lowercase().contains("mac")) add("-XstartOnFirstThread")
     }
 }

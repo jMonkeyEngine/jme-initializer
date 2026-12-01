@@ -6,6 +6,8 @@ A client-side TypeScript initializer that generates downloadable jMonkeyEngine p
 and selects the initial release with `defaultVersion`. Each release points to a
 profile containing its platform, Java, renderer, module, allocator, catalog and
 plugin settings. The browser reloads these settings when you select a release.
+The Java selector controls source and bytecode compatibility and defaults to Java 11.
+Foojay provisions the profile's JDK 25 toolchain when it is missing.
 The Native Image plugin follows the engine release unless the profile pins it.
 Use a release's `moduleVersions` for engine modules published on their own version.
 

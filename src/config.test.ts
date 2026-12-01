@@ -21,7 +21,8 @@ describe('InitializerConfig', () => {
         expect(defaultVersion).toBe('3.10.0-beta3');
         expect(config.jmeVersion).toBe(defaultVersion);
         expect(config.libJgliosPluginVersion).toBe('0.10');
-        expect(config.recommendedJavaVersion(['windows', 'linux', 'macos'])?.version).toBe(25);
+        expect(config.javaToolchainVersion).toBe(25);
+        expect(config.recommendedJavaVersion(['windows', 'linux', 'macos'])?.version).toBe(11);
         expect(config.recommendedJavaVersion(['windows', 'android', 'ios'])?.version).toBe(11);
         expect(config.recommendedRenderer().id).toBe('GLES3');
         expect(config.recommendedAllocator().id).toBe('safer');

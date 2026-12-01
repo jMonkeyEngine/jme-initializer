@@ -287,10 +287,11 @@ export function App({configurations}: {configurations: InitializerVersionSet}): 
                                 <input type="checkbox" checked={iosLegacy} disabled={!platforms.includes(platform.id)} onChange={event => setIosLegacy(event.target.checked)}/>
                                 <span>{configuration.iosLegacy.name}</span></label>}
                         </div>)}</div>
-                        <label htmlFor="java-version">Java version</label><select id="java-version" value={javaVersion} onChange={event => setJavaVersion(Number(event.target.value))}>
+                        <label htmlFor="java-version">Java source compatibility</label><select id="java-version" value={javaVersion} onChange={event => setJavaVersion(Number(event.target.value))}>
                             {configuration.javaVersions.filter((value: JavaVersionDefinition): boolean => supportsJavaVersion(configuration, value.version, platforms))
                                 .map((value: JavaVersionDefinition) => <option value={value.version} key={value.version}>{value.name}{value.recommended ? ' — recommended' : ''}</option>)}</select>
-                        {platforms.includes('android') && <p className="help">Android SDK Platform {configuration.androidCompileSdk} required; minSdk follows the Java selection.</p>}
+                        <p className="help">Compilation uses JDK {configuration.javaToolchainVersion} for every source level.</p>
+                        {platforms.includes('android') && <p className="help">Android SDK Platform {configuration.androidCompileSdk} required. The source compatibility setting determines the minimum Android SDK.</p>}
                         {platforms.includes('ios') && <p className="help">iOS builds require macOS and Xcode. {iosLegacy && configuration.iosLegacy.description}</p>}</section>
                     <section className="panel"><h2><span>03</span> Renderer</h2><label htmlFor="renderer" className="sr-only">Renderer</label>
                         <select id="renderer" value={renderer} onChange={event => setRenderer(event.target.value)}>

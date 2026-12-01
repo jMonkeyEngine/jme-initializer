@@ -1,6 +1,6 @@
 plugins { id("com.android.application") version "[ANDROID_GRADLE_PLUGIN_VERSION]" }
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of([JAVA_VERSION]))
+    toolchain.languageVersion.set(JavaLanguageVersion.of([JAVA_TOOLCHAIN_VERSION]))
 }
 val usePlayAssets = providers.gradleProperty("jmePlayAssets").map { it.toBooleanStrict() }.getOrElse(false)
 android {

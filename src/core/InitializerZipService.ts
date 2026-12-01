@@ -131,6 +131,7 @@ export class InitializerZipService {
             [MergeField.JME_VERSION, options.config.jmeVersion],
             [MergeField.JME_VERSION_EXPRESSION, engineVersionExpression],
             [MergeField.JAVA_VERSION, String(options.javaVersion)],
+            [MergeField.JAVA_TOOLCHAIN_VERSION, String(options.config.javaToolchainVersion)],
             [MergeField.ANDROID_MIN_SDK, String(options.androidMinSdk())],
             [MergeField.RENDERER, options.rendererSettingExpression()],
             [MergeField.DESKTOP_TARGETS, desktopTargets],

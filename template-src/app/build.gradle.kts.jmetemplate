@@ -1,6 +1,6 @@
 plugins { `java-library` }
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of([JAVA_VERSION]))
+    toolchain.languageVersion.set(JavaLanguageVersion.of([JAVA_TOOLCHAIN_VERSION]))
 }
 tasks.withType<JavaCompile>().configureEach {
     options.release.set([JAVA_VERSION])
