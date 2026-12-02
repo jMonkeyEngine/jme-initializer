@@ -1,4 +1,6 @@
 * text=auto
+skills/**/*.md text eol=lf
+*.zip binary
 template-src/gradlew text eol=lf
 *.sh text eol=lf
 *.bat text eol=crlf

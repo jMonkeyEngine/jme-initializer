@@ -1,6 +1,6 @@
 ---
 name: jmonkeyengine
-description: Help a user build a Java game with jMonkeyEngine, from selecting desktop or mobile targets and generating a starter project to adding Library modules and implementing and testing playable milestones. Use for jMonkeyEngine project creation and hands-on game development.
+description: Help a user build a Java game with jMonkeyEngine, from choosing desktop or mobile targets and customizing the bundled starter to adding Library modules and testing playable milestones. Use for jMonkeyEngine project creation and hands-on game development.
 ---
 
 # Build a jMonkeyEngine game
@@ -14,24 +14,17 @@ Work in the user's project and converse in their language. Write code, documenta
 | iOS | Uses a separate launcher. Build and run on macOS with Xcode and an iOS simulator or device. Device distribution requires signing and provisioning. |
 | iOS legacy | An alternative renderer for the same iOS launcher. It uses Apple's deprecated native OpenGL ES bindings in place of ANGLE. Choose it for an identified device compatibility or performance need and test it on that device. |
 
-Use the release configuration for supported platforms, Java versions, renderer compatibility and SDK levels. Discuss additional targets against the capabilities of the installed engine version. Start documentation research from the [jMonkeyEngine 3.10 wiki](https://wiki.jmonkeyengine.org/docs/3.10/).
+Use the project's README and Gradle configuration for supported platforms, Java versions, renderers and SDK levels. Discuss additional targets against the capabilities of the installed engine version. Start documentation research from the [jMonkeyEngine 3.10 wiki](https://wiki.jmonkeyengine.org/docs/3.10/).
 
 ## Start the project
 
-When reading this skill on the initializer website, use its [release manifest](../manifest.json). For an installed skill, use the manifest URL supplied by the user or resolve `ai/manifest.json` from the initializer deployment that published the skill. Resolve the artifact URLs relative to the manifest. It lists the rendered starter ZIP, a standalone headless generator, configuration and SHA-256 hashes. Use files from the same release and verify hashes before extracting or running downloads.
+For a new game, extract the [bundled starter](assets/starter.zip) from the installed skill into a new game directory. It contains a complete Gradle project for the default engine release, including the Gradle Wrapper, shared code under `app` and the desktop, Android and iOS launchers. From the skill directory use `unzip assets/starter.zip -d /path/to/MyGame` on macOS/Linux or `Expand-Archive -LiteralPath assets/starter.zip -DestinationPath C:\Games\MyGame` in PowerShell. Use the developer's chosen workspace as the destination.
 
-1. Use the engine version requested by the developer, or use the manifest's `defaultVersion`. Download and extract the matching entry in `starters` into a new directory. The default starter is also available as `artifacts.project`. A starter contains shared code in `app`, a Gradle wrapper, and every launcher supported by that engine profile. Use `curl -fL -o starter.zip URL` and `unzip starter.zip -d MyGame` on macOS/Linux. In PowerShell use `curl.exe -fL -o starter.zip URL` and `Expand-Archive -LiteralPath starter.zip -DestinationPath MyGame`.
-2. In `settings.gradle.kts`, comment out the `include(":platform-…")` lines for unwanted launchers. Restore an include to re-enable it. Always include `:app`. Keep `:platform-desktop` if any desktop OS is selected. To enforce a subset of desktop OSes, update the allowed IDs in `DesktopLauncher.java` and `gradle/libs/desktop-release.gradle`. Disable mobile includes for a desktop-only build so Gradle skips mobile plugin configuration. Use `jmeIosLegacy=true` or `false` in `gradle.properties` for the iOS backend.
-3. For a new project with a custom name, package, targets or Library modules, use `artifacts.generator` to render a customized ZIP. Pass `--jme-version` for the selected release when it differs from the default. Use the generator before editing, or generate into a scratch directory and review a diff before bringing changes into an existing game.
+Customize the extracted files directly. For an existing game, update its files in place. To rename the game, update `rootProject.name` in `settings.gradle.kts`, the Java package declarations and source paths, and the launcher main class names. Also update the desktop release launcher name and any enabled Android application ID or iOS bundle ID.
 
-```text
-node create-project.cjs --output SpaceGame.zip --name "Space Game" --package org.example.space --jme-version 3.10.0-beta3 --platforms windows,linux
-node create-project.cjs --help
-```
+In `settings.gradle.kts`, comment out the `include(":platform-…")` lines for unwanted launchers and restore an include to re-enable it. Always include `:app` and keep `:platform-desktop` if any desktop OS is selected. Disable mobile includes for a desktop-only build so Gradle skips mobile plugin configuration. To enforce a subset of desktop OSes, update the allowed IDs in `DesktopLauncher.java` and `gradle/libs/desktop-release.gradle`. Use `jmeIosLegacy=true` or `false` in `gradle.properties` to select the iOS backend.
 
-Append `--library-modules ID1,ID2` with verified Library repository IDs, or `--ios-legacy` with an iOS target. The optional generator uses Node.js 24 or newer on Windows, macOS, and Linux. Without Node.js, the rendered starter is ready to use. To rename an existing game, review the project name, Java packages and launcher main classes, the desktop release launcher name, and any active Android application ID or iOS bundle ID.
-
-Use the Library JSON catalog to find repository IDs and read each module's detail record with any HTTPS client. Follow the lookup procedure when selecting dependencies. [Library catalog JSON](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Library web interface](https://jmonkeyengine.org/library/) · [Module lookup procedure](references/research.md#library-modules)
+Use the Library JSON catalog and module detail endpoints to select dependencies with any HTTPS client. Apply verified dependency and repository changes directly to the project. [Library catalog JSON](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Module lookup and Gradle edits](references/research.md#library-modules)
 
 ## Set up and verify
 

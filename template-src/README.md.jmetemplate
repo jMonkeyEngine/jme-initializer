@@ -61,7 +61,7 @@ The player can override JVM settings with `PACKAGER_JVM_OPTIONS`.
 `:platform-desktop:stageDesktopRelease` prepares the inputs without packaging.
 Desktop game data is split into deterministic JARs by directory, separate
 from the game's code. Keep `jmeAssetBuckets` and asset paths stable between
-patch releases. Read the [release guide](https://start.jmonkeyengine.org/ai/jmonkeyengine/references/release.md)
+patch releases. Read the [release guide](https://github.com/jMonkeyEngine/jme-initializer/blob/master/skills/jmonkeyengine/references/release.md)
 for signing, native libraries, and Steam deployment.
 [/IF=DESKTOP]
 

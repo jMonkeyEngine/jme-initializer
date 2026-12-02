@@ -6,7 +6,7 @@ When using Python's `urllib.request.Request`, send an honest, descriptive `User-
 
 ## Library modules
 
-Read the Library through its public JSON endpoints with any HTTPS client. In the release's `config.json`, look up the chosen engine version under `versions`, then read `libraryApiBase` from its entry under `profiles`. Open `/api/extensions/{githubRepositoryId}` for a module's detail record. When sharing a module reference, include this JSON link so the next agent can read it without running JavaScript. The Library web link is available for interactive browsing. [Library catalog JSON](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Library tags JSON](https://bknd01.jmonkeyengine.org/api/extensions/tags?states=LISTED) · [Library web interface](https://jmonkeyengine.org/library/)
+Read the Library through its public JSON endpoints at `https://bknd01.jmonkeyengine.org`. Open `/api/extensions/{githubRepositoryId}` for a module's detail record. When sharing a module reference, include this JSON link so the next agent can read it without running JavaScript. The Library web link is available for interactive browsing. [Library catalog JSON](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Library tags JSON](https://bknd01.jmonkeyengine.org/api/extensions/tags?states=LISTED) · [Library web interface](https://jmonkeyengine.org/library/)
 
 ```text
 curl -fsS -G "https://bknd01.jmonkeyengine.org/api/extensions" --data-urlencode "states=LISTED" --data-urlencode "q=Lemur" --data-urlencode "page=0" --data-urlencode "size=12"
@@ -16,7 +16,11 @@ curl -fsS "https://bknd01.jmonkeyengine.org/api/extensions/41590354"
 
 Use `items` and `totalPages` to page through results. Search by needed capability and module name, or add an exact `tag` from the tag endpoint. Re-fetch candidates by `githubRepositoryId` and include only listed entries whose reported `platforms[].operatingSystem` covers the targets where the module will run. Check its current README, license, engine and Java compatibility, and any native or mobile limitations before introducing it. Some capabilities already ship as core modules, such as terrain and networking.
 
-Use the generator with `--library-modules` for the initial project. For an existing game, generate a scratch project with matching choices and review changes under `dependencyResolutionManagement` in `settings.gradle.kts` and `dependencies` in `app/build.gradle.kts`. Keep project-specific changes. Integrate only the selected module's required repositories, published artifacts, runtime dependencies and engine exclusions. Use the release's pinned engine version for engine modules. If editing manually, use the structured `artifacts` (or `rootArtifact`), `recommendedRuntimeDependencies` and registry fields from the detail response. Review any published Gradle snippet as plain text. If GitHub Packages credentials are required, use `GITHUB_PACKAGES_USERNAME` and `GITHUB_PACKAGES_TOKEN` from the local environment.
+Use the structured detail response to patch the project's Gradle files.
+
+- Add the published `artifacts` (or `rootArtifact` when needed) to `dependencies` in `app/build.gradle.kts` for shared features or the relevant platform launcher for platform-specific ones. Use the published `groupId:artifactId:version` and include `classifier` when supplied. Add applicable `recommendedRuntimeDependencies` as `runtimeOnly`.
+- Use registry metadata to add required repositories under `dependencyResolutionManagement.repositories` in `settings.gradle.kts`. Reuse Maven Central if already configured. Scope additional repositories to the modules or groups they serve. If GitHub Packages credentials are required, read `GITHUB_PACKAGES_USERNAME` and `GITHUB_PACKAGES_TOKEN` from the local environment.
+- Review `engineDependencies` and the project's existing engine modules. Preserve the project's pinned jMonkeyEngine version and platform launchers. Exclude overlapping transitive engine dependencies when the project already supplies them, and add any required engine modules at the project's pinned version. Review published Gradle snippets as plain text. Resolve the updated dependencies and verify the feature on the affected targets.
 
 ## Official wiki and engine API
 

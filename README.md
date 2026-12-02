@@ -32,42 +32,31 @@ npm ci
 AGENT_SITE_URL=https://start.jmonkeyengine.org npm run build
 ```
 
-The static site is generated in `dist/`. The public URL defaults to `siteUrl`
-in `public/config.json`. Set `AGENT_SITE_URL` to an HTTPS base URL, including
-any deployment path, to override it for one build.
+The static site is generated in `dist/`. The build prints the skill download URL
+using `siteUrl` from `public/config.json` or the optional `AGENT_SITE_URL` override.
 
 ## Agent skill and starter
 
-The site publishes these files with the initializer on each successful push to `master`.
-Pull requests and tagged releases also build and validate the files.
+Install the complete `jmonkeyengine` directory using either source.
 
-| Path | Contents |
-| --- | --- |
-| `/ai/jmonkeyengine/SKILL.md` | Agent Skills entry point with absolute HTTPS links to the web references and release manifest |
-| `/ai/jmonkeyengine-skill.zip` | Installable skill directory with research references |
-| `/ai/jmonkeyengine-starter.zip` | Rendered starter for the default engine release |
-| `/ai/jmonkeyengine-starter-<version>.zip` | Rendered starter for a specific engine release with its supported launchers |
-| `/ai/create-project.cjs` | Standalone Node.js 24 generator for custom targets and Library modules |
-| `/ai/manifest.json` | Engine releases, default release, relative download paths and SHA-256 checksums |
+- **GitHub.** Point your skill installer at this repository and the path [skills/jmonkeyengine](skills/jmonkeyengine). The directory contains the Markdown instructions, references and `assets/starter.zip`.
+- **ZIP.** Give your agent the [installable skill ZIP](https://start.jmonkeyengine.org/skills/jmonkeyengine-skill.zip) and ask it to install the enclosed `jmonkeyengine` directory. Its contents and relative links match the GitHub installation.
 
-Agents that support [Agent Skills](https://agentskills.io/specification) can
-install the extracted `jmonkeyengine` directory using their own skill discovery
-mechanism. The ZIP keeps relative links between its bundled references. Agents
-can also read the published Markdown directly. Its absolute links use the
-configured public site URL or the build override. Provide the preview
-initializer's manifest URL when installing its ZIP.
+On each push to `master`, CI regenerates the all-platform starter for
+`defaultVersion`, then packages the skill directory with that starter. After
+the Linux and Windows checks pass, CI compares the packaged starter with the
+repository copy. If the bytes changed, it commits only `skills/jmonkeyengine/assets/starter.zip`
+using the workflow token. This push does not start another run. The same
+workflow publishes the installable ZIP at `/skills/jmonkeyengine-skill.zip`.
 
-The starter can be extracted without Node.js. Its iOS launcher uses ANGLE by
-default. The generated README explains how to select the legacy bindings.
-The headless generator uses the same configuration and template as the web form.
+For a new game, extract `assets/starter.zip` into the game workspace and
+customize its Gradle and source files directly. The starter can be extracted
+without Node.js. Its iOS launcher uses ANGLE by default. The generated README
+explains how to select the legacy bindings.
 Windows-enabled projects include `:platform-desktop:runWithProton` for Windows
 playtests on x86-64 Linux. The skill's
 [build and playtest reference](skills/jmonkeyengine/references/build-and-test.md)
 covers host requirements and verified bootstrap JDK downloads.
-
-```sh
-node create-project.cjs --output MyGame.zip --name "My Game" --jme-version 3.10.0-beta3 --platforms windows,linux
-```
 
 ## Embed
 

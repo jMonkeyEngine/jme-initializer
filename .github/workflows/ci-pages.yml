@@ -63,12 +63,44 @@ jobs:
     needs: [build, windows]
     runs-on: ubuntu-24.04
     permissions:
+      contents: write
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Check out the tested revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Download the tested Pages artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages
+
+      - name: Update the GitHub-installable starter if it changed
+        shell: bash
+        run: |
+          starter=skills/jmonkeyengine/assets/starter.zip
+          git fetch --depth=1 origin refs/heads/master
+          # A retry may see this run's own starter commit. Newer source requires its own build.
+          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- . ":(exclude)$starter"
+          git switch --detach FETCH_HEAD
+
+          tar -xOf "$RUNNER_TEMP/pages/artifact.tar" ./skills/jmonkeyengine-skill.zip > "$RUNNER_TEMP/skill.zip"
+          mkdir -p "$(dirname "$starter")"
+          unzip -p "$RUNNER_TEMP/skill.zip" jmonkeyengine/assets/starter.zip > "$starter"
+          git add -- "$starter"
+          if git diff --cached --quiet; then
+            echo "The repository already contains the packaged starter."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "refresh the bundled game starter"
+          git push origin HEAD:refs/heads/master
+
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
@@ -94,7 +126,8 @@ jobs:
       - name: Extract the starter and verify the Windows wrapper
         shell: pwsh
         run: |
-          Expand-Archive -LiteralPath dist/ai/jmonkeyengine-starter.zip -DestinationPath "${{ runner.temp }}/jme-starter"
+          Expand-Archive -LiteralPath dist/skills/jmonkeyengine-skill.zip -DestinationPath "${{ runner.temp }}/jme-skill"
+          Expand-Archive -LiteralPath "${{ runner.temp }}/jme-skill/jmonkeyengine/assets/starter.zip" -DestinationPath "${{ runner.temp }}/jme-starter"
           Set-Location "${{ runner.temp }}/jme-starter"
           $env:JAVA_HOME = $env:JAVA_HOME_21_X64
           .\gradlew.bat --version

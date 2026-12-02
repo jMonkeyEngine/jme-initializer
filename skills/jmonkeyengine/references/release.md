@@ -25,7 +25,7 @@ In PowerShell use `.\gradlew.bat`. Run the release task once per target. The out
 | `windows-x64` | Run the Windows executable | Upload the Windows directory to its depot. Use this depot for Steam's Windows compatibility mode. |
 | `linux-x64`, `linux-arm64` | Run the game-named launcher | Upload the directory for the target architecture. Set the runtime and executable in Steamworks. |
 | `macos-x64`, `macos-arm64` | Run the generated app bundle | Upload the bundle to its macOS depot. |
-| `linux-proton-x64` | Run the Windows build through its included Linux compatibility launcher. Select Windows when generating the project to enable this target. | Use `windows-x64` and let Steam launch it. |
+| `linux-proton-x64` | Run the Windows build through its included Linux compatibility launcher. Keep the Windows desktop target enabled in the project. | Use `windows-x64` and let Steam launch it. |
 
 For a game named `My Game`, run `./my-game` from its Linux standalone directory. Check the README for host prerequisites. Test offline startup with an empty user cache and graphics enabled. Preserve executable bits when archiving Linux outputs and bundle symlinks when archiving macOS outputs. Review the bundled components' redistribution notices and requirements. Give SteamPipe the uncompressed directory tree so it can patch the underlying files. Use the app and depot IDs assigned by Steamworks. [SteamPipe upload](https://partner.steamgames.com/doc/sdk/upload) · [Developing for SteamOS and Linux](https://partner.steamgames.com/doc/store/application/platforms/linux)
 
