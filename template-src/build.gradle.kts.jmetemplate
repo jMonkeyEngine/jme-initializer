@@ -1,4 +1,10 @@
-plugins { base }
+plugins {
+    base
+    id("com.diffplug.spotless") version "8.10.3"
+}
+
+apply(from = "gradle/java-format.gradle")
+
 allprojects {
     group = "[GAME_PACKAGE]"
     version = "1.0.0"

@@ -1,0 +1,18 @@
+{
+    "files.exclude": {
+        "**/bin/**": true,
+        "**/build/**": true,
+        "**/dist/**": true
+    },
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "java.compile.nullAnalysis.mode": "automatic",
+    "[java]": {
+        "editor.defaultFormatter": "redhat.java"
+    },
+    "java.format.enabled": true,
+    "java.format.settings.profile": "JmeCodeStyle",
+    "java.format.settings.url": "./.vscode/JME_style.xml",
+    "editor.formatOnPaste": false,
+    "editor.formatOnType": false,
+    "editor.formatOnSave": false
+}

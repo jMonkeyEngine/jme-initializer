@@ -5,7 +5,13 @@ description: Help a user build a Java game with jMonkeyEngine, from choosing des
 
 # Build a jMonkeyEngine game
 
+Build a game that plays well and looks beautiful in the style the developer wants. Treat visual quality as part of completing each playable milestone, starting with the first scene. Choose a palette, shapes, materials, lighting and UI that work together to create the intended mood and draw the player's eye to what matters.
+
+For a new game, ask the user what they want to call it during the opening conversation, before setting up the starter. If they already supplied a title, use it. Carry their spelling, spacing and capitalization into the design brief and the game's display name.
+
 Work in the user's project and converse in their language. Write code, documentation and default game UI in English. Inspect an existing project before making changes. For a new game or a substantial gameplay change, discuss the design with the developer and record the agreed design and an ordered implementation checklist in the project's `game-design.md` before implementing gameplay. Reuse an existing design brief and ask only about choices that still affect the work. Establish the development computer's OS and explain the build implications of the desired player platforms. [Game design and implementation plan](references/game-development.md#game-design-and-implementation-plan)
+
+Whenever the game needs a new capability, search the jMonkeyEngine Library by capability before writing a custom implementation. The catalog link starts at `page=0` with up to 12 modules per page. Check successive pages until you find a suitable module or exhaust the search results. If a published module meets the requirements and supports the project's engine version and target platforms, integrate it and use it. If the search finds no suitable module, implement the capability in the project. [First catalog page (JSON)](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Pagination, module lookup and Gradle edits](references/research.md#library-modules)
 
 | Target | What it involves |
 | --- | --- |
@@ -20,13 +26,15 @@ Use the project's README and Gradle configuration for supported platforms, Java 
 
 For a new game, extract the [bundled starter](assets/starter.zip) from the installed skill into a new game directory. It contains a complete Gradle project for the default engine release, including the Gradle Wrapper, shared code under `app` and the desktop, Android and iOS launchers. From the skill directory use `unzip assets/starter.zip -d /path/to/MyGame` on macOS/Linux or `Expand-Archive -LiteralPath assets/starter.zip -DestinationPath C:\Games\MyGame` in PowerShell. Use the developer's chosen workspace as the destination.
 
-Customize the extracted files directly. For an existing game, update its files in place. To rename the game, update `rootProject.name` in `settings.gradle.kts`, the Java package declarations and source paths, and the launcher main class names. Also update the desktop release launcher name and any enabled Android application ID or iOS bundle ID.
+Customize the extracted files directly. Replace the starter title `My Game` in the README, the desktop launcher's `settings.setTitle`, the Android manifest's `android:label` and the iOS build's `appName`. Escape the title as required by each file format. Derive a compact Gradle project name for `rootProject.name` in `settings.gradle.kts` and a filename-safe desktop launcher name in `gradle/libs/desktop-release.gradle`. Update the README's launch command to match.
+
+Use the developer's chosen Java package or derive a valid one for the new game. Replace `com.mygame` consistently in the Gradle group, Java declarations, imports, source paths, launcher main classes, Android namespace and application ID, and iOS bundle ID. For an existing game, work in place and preserve its established identifiers unless the user asks to change them.
 
 In `settings.gradle.kts`, comment out the `include(":platform-…")` lines for unwanted launchers and restore an include to re-enable it. Always include `:app` and keep `:platform-desktop` if any desktop OS is selected. Disable mobile includes for a desktop-only build so Gradle skips mobile plugin configuration. To enforce a subset of desktop OSes, update the allowed IDs in `DesktopLauncher.java` and `gradle/libs/desktop-release.gradle`. Use `jmeIosLegacy=true` or `false` in `gradle.properties` to select the iOS backend.
 
-Use the Library JSON catalog and module detail endpoints to select dependencies with any HTTPS client. Apply verified dependency and repository changes directly to the project. [Library catalog JSON](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Module lookup and Gradle edits](references/research.md#library-modules)
-
 ## Set up and verify
+
+Before delivering a playable milestone, launch the game and play its core loop using the controls intended for that target. Check that the player's actions produce the expected visible outcome, fix problems and replay the affected interaction. Report what you actually played and any input or target you could not verify. [Gameplay playtest](references/build-and-test.md#play-the-core-loop)
 
 Read the [build and playtest reference](references/build-and-test.md) before running Gradle. Check the actual execution host and prerequisites for each selected target. Reuse a compatible JDK for the wrapper or bootstrap a verified JDK 21 locally. The starter defaults to Java 11 source and bytecode compatibility. Let Foojay provision the project's JDK 25 toolchain when missing.
 
@@ -36,9 +44,15 @@ When a requested playtest needs a different host, offer to use an SSH test machi
 
 ## Develop together
 
+Prefer jMonkeyEngine's `Common/MatDefs/Light/PBRLighting.j3md` for lit surfaces. Give them image-based lighting with a baked environment probe. Use `EnvironmentProbeControl` to capture a sky, a dedicated capture room or selected static parts of the map. Leave dynamic spatials untagged. [Environment baking and spatial tags](references/game-development.md#bake-the-pbr-environment)
+
+Give the first playable scene the agreed visual style and sound. Start with the developer's assets. For missing assets, use available image, mesh and audio generation tools or search the linked asset directory for compatible textures, models and sounds. Load the selected assets in the game and playtest them. Replace solid-color placeholders before presenting the scene unless the developer chose that look or requested a blockout. [Asset sources, materials and credits](references/game-development.md#source-and-credit-assets)
+
 Read `game-design.md` when resuming planned work. Start with the next playable milestone that fits the request and whose prerequisites are ready. Put shared Java code under `app` and game data under `game-assets/src/main/assets/`. Keep platform-specific setup and API calls in their launchers. Run the starter first when feasible, implement the milestone, and show the user how to play and verify it. Update the design and checklist as work progresses and check off only verified steps. Report compilation, packaging, and actual playtesting for each relevant target.
 
-Read the [game development reference](references/game-development.md) before writing game code. Keep game source compatible with Java 11, use explicit types and multiline Javadoc, and write focused unit tests for the core behavior. Put gameplay in `com.jme3.app.state.BaseAppState` instances attached by `com.jme3.app.SimpleApplication`. Load expensive assets on a single background worker and enqueue all live scene changes on the render thread. The reference covers object and thread ownership, frame allocations, lifecycles, assets, graphics, physics, UI, and licensing.
+Read the [game development reference](references/game-development.md) before writing game code. Keep game source compatible with Java 11, use explicit types and write focused unit tests for the core behavior. Put Javadoc delimiters, method annotations such as `@Override`, and method body statements on separate lines, even for short methods. After editing Java sources or tests in a starter project, run `./gradlew spotlessApply`, then `./gradlew spotlessCheck` from the project root (use `.\gradlew.bat` in PowerShell). For an existing project with its own formatter task, run that task.
+
+Put gameplay in `com.jme3.app.state.BaseAppState` instances attached by `com.jme3.app.SimpleApplication`. Load expensive assets on a single background worker and enqueue all live scene changes on the render thread. The reference covers object and thread ownership, frame allocations, lifecycles, assets, graphics, physics, UI, and licensing.
 
 Use the [input and saves reference](references/input-and-saves.md) for platform-specific controls, touch and virtual joysticks, lifecycle checks, and J3O saves. Use the [engine systems reference](references/engine-systems.md) for camera, render buckets, audio, animation, motion paths, terrain, voxel worlds, and VR. For multiplayer, follow the [SpiderMonkey reference](references/multiplayer.md) to set up a separate Java server and explicit message codecs.
 

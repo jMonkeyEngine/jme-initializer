@@ -1,0 +1,35 @@
+import org.eclipse.jdt.core.ToolFactory
+import org.eclipse.jdt.core.compiler.ITerminalSymbols
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.eclipse.jdt:org.eclipse.jdt.core:3.46.0' }
+}
+
+spotless {
+    java {
+        target '*/src/*/java/**/*.java'
+
+        // Eclipse keeps short Javadoc on one line unless its delimiters already span lines.
+        custom 'multiline Javadoc', { String source ->
+            def scanner = ToolFactory.createScanner(true, false, false, '[JAVA_VERSION]')
+            scanner.setSource(source.toCharArray())
+            StringBuilder result = new StringBuilder(source.length())
+            int copied = 0
+            for (int token = scanner.nextToken; token != ITerminalSymbols.TokenNameEOF; token = scanner.nextToken) {
+                if (token != ITerminalSymbols.TokenNameCOMMENT_JAVADOC) continue
+                int start = scanner.currentTokenStartPosition
+                int end = scanner.currentTokenEndPosition + 1
+                String comment = source.substring(start, end)
+                if (comment.contains('\n') || !comment.startsWith('/**') || !comment.endsWith('*/')) continue
+
+                result.append(source, copied, start)
+                String description = comment.substring(3, comment.length() - 2).trim()
+                result.append('/**\n * ').append(description).append('\n */')
+                copied = end
+            }
+            return result.append(source, copied, source.length()).toString()
+        }
+        eclipse().configFile('.vscode/JME_style.xml')
+    }
+}

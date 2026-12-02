@@ -15,6 +15,14 @@ baseline. Set `JAVA_HOME` and check `./gradlew --version` on macOS/Linux or
 Once Gradle starts, it uses JDK [JAVA_TOOLCHAIN_VERSION] for compilation and
 desktop development runs. Foojay provisions that JDK when it is missing.
 
+## Java formatting
+
+Run `./gradlew spotlessApply` after editing Java sources or tests, then
+`./gradlew spotlessCheck` to verify formatting. In PowerShell, use
+`.\gradlew.bat` for both commands. Gradle and the recommended VS Code Java
+extension use the [jMonkeyEngine formatter profile](.vscode/JME_style.xml).
+Open the project root in VS Code and use **Format Document** to format the current file.
+
 [IF=DESKTOP]## Desktop
 
 Use `./gradlew :platform-desktop:run` on macOS/Linux and

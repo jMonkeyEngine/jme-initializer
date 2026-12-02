@@ -5,12 +5,19 @@ import com.jme3.system.AppSettings;
 import java.util.Locale;
 
 public final class DesktopLauncher {
-    private DesktopLauncher() { }
+    private DesktopLauncher() {
+    }
 
     public static void main(String[] args) {
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-        String platform = os.contains("mac") ? "macos" : os.contains("win") ? "windows"
-                : os.contains("linux") ? "linux" : "unsupported OS";
+        String platform = "unsupported OS";
+        if (os.contains("mac")) {
+            platform = "macos";
+        } else if (os.contains("win")) {
+            platform = "windows";
+        } else if (os.contains("linux")) {
+            platform = "linux";
+        }
         if (!java.util.List.of([DESKTOP_TARGETS]).contains(platform)) {
             throw new IllegalStateException("This project was not configured for " + platform);
         }

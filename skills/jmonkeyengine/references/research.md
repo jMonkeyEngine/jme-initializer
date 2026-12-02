@@ -14,7 +14,9 @@ curl -fsS "https://bknd01.jmonkeyengine.org/api/extensions/tags?states=LISTED"
 curl -fsS "https://bknd01.jmonkeyengine.org/api/extensions/41590354"
 ```
 
-Use `items` and `totalPages` to page through results. Search by needed capability and module name, or add an exact `tag` from the tag endpoint. Re-fetch candidates by `githubRepositoryId` and include only listed entries whose reported `platforms[].operatingSystem` covers the targets where the module will run. Check its current README, license, engine and Java compatibility, and any native or mobile limitations before introducing it. Some capabilities already ship as core modules, such as terrain and networking.
+Search by needed capability and module name, or add an exact `tag` from the tag endpoint. Start each search at `page=0`. The response's `items` array contains the modules on that page, and `totalPages` counts all pages matching the search. If you still need a match and `page + 1 < totalPages`, repeat the request with `page` increased by one. Keep `size`, the query and all filters unchanged. For example, with `size=12` and `totalPages=3`, read up to 12 modules on each of pages `0`, `1` and `2`. [First catalog page](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Next catalog page](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=1&size=12)
+
+Re-fetch candidates by `githubRepositoryId` and include only listed entries whose reported `platforms[].operatingSystem` covers the targets where the module will run. Check its current README, license, engine and Java compatibility, and any native or mobile limitations before introducing it. Some capabilities already ship as core modules, such as terrain and networking.
 
 Use the structured detail response to patch the project's Gradle files.
 

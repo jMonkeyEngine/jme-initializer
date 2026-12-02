@@ -34,6 +34,12 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 If toolchain selection fails after the wrapper starts, use `./gradlew -q javaToolchains` (or `.\gradlew.bat -q javaToolchains`) in a Java module to inspect JDK availability. In WSL, provision a Linux JDK inside the distribution.
 
+## Play the core loop
+
+Launch the build through the player's normal entry point. Exercise the input the game was designed for, using the device or input automation that sends the same events to the running game. For a walking game, move, turn and interact with something in the level. For a touch puzzle, tap or drag a piece and confirm the board accepts the move. Choose a short sequence that reaches an observable milestone such as completing a turn, collecting an item or finishing a round. Check the on-screen response and any score or state change. If an input fails, fix it and replay the sequence before delivery.
+
+Record the target, input, actions and observed result. When the environment only supports launching or rendering, report that coverage and identify the interaction that remains untested.
+
 ## Desktop
 
 Run `:app:jar :platform-desktop:jar` from Windows, Linux or macOS for JVM artifacts. The JAR tasks produce bytecode artifacts. The application distribution adds runtime dependencies and launcher scripts. Build and verify the distribution for its target OS with `:platform-desktop:distZip`. The generated macOS launcher adds `-XstartOnFirstThread` when built on macOS.
