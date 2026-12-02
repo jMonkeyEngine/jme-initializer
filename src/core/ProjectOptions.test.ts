@@ -43,8 +43,8 @@ describe('ProjectOptions', () => {
         expect(gradle.dependencies('app')).toContain(`jme3-effects:${config.jmeVersion}`);
         expect(gradle.dependencies('app')).toContain(`jme3-saferallocator:${config.jmeVersion}`);
         expect(gradle.dependencies('ios')).toContain('exclude(group = "org.ngengine", module = "libjglios-angle-ios")');
-        expect(gradle.dependencies('ios')).toContain('org.ngengine:libjglios-legacy-core-ios:0.10');
-        expect(gradle.dependencies('ios')).toContain('org.ngengine:libjglios-sdl3-ios:0.10');
+        expect(gradle.dependencies('ios')).toContain(`org.ngengine:libjglios-legacy-core-ios:${config.libJgliosPluginVersion}`);
+        expect(gradle.dependencies('ios')).toContain(`org.ngengine:libjglios-sdl3-ios:${config.libJgliosPluginVersion}`);
     });
 
     test('uses native OpenGL on macOS and rejects unsupported profiles', () => {

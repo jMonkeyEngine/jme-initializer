@@ -10,6 +10,7 @@ The Java selector controls source and bytecode compatibility and defaults to Jav
 Foojay provisions the profile's JDK 25 toolchain when it is missing.
 The Native Image plugin follows the engine release unless the profile pins it.
 Use a release's `moduleVersions` for engine modules published on their own version.
+A release can override individual profile plugin versions under `versions.<release>.plugins`.
 
 The `default` template builds from `template-src/` into `public/template.zip`.
 To give a profile or an individual release its own template, set its `template`
@@ -48,15 +49,6 @@ the Linux and Windows checks pass, CI compares the packaged starter with the
 repository copy. If the bytes changed, it commits only `skills/jmonkeyengine/assets/starter.zip`
 using the workflow token. This push does not start another run. The same
 workflow publishes the installable ZIP at `/skills/jmonkeyengine-skill.zip`.
-
-For a new game, extract `assets/starter.zip` into the game workspace and
-customize its Gradle and source files directly. The starter can be extracted
-without Node.js. Its iOS launcher uses ANGLE by default. The generated README
-explains how to select the legacy bindings.
-Windows-enabled projects include `:platform-desktop:runWithProton` for Windows
-playtests on x86-64 Linux. The skill's
-[build and playtest reference](skills/jmonkeyengine/references/build-and-test.md)
-covers host requirements and verified bootstrap JDK downloads.
 
 ## Embed
 

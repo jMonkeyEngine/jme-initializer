@@ -86,7 +86,10 @@ export class InitializerConfig {
     public readonly androidTargetSdk: number;
 
     private constructor(root: Record<string, unknown>, version: Record<string, unknown>, jmeVersion: string, sourceUrl: URL) {
-        const plugins: Record<string, unknown> = InitializerConfig.record(root.plugins, 'plugins');
+        const plugins = {
+            ...InitializerConfig.record(root.plugins, 'plugins'),
+            ...InitializerConfig.record(version.plugins ?? {}, 'version.plugins')
+        };
         const android: Record<string, unknown> = InitializerConfig.record(root.android, 'android');
 
         this.libraryApiBase = InitializerConfig.httpUrl(root.libraryApiBase, sourceUrl, 'Library API', true).href;

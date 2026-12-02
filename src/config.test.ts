@@ -18,9 +18,11 @@ describe('InitializerConfig', () => {
         expect(siteUrl.href).toBe('https://start.jmonkeyengine.org/');
         expect(config.libraryApiBase).toBe('https://bknd01.jmonkeyengine.org/');
         expect(config.templateArchiveUrl.href).toBe('https://initializer.example/project/template.zip');
-        expect(defaultVersion).toBe('3.10.0-beta3');
+        expect(defaultVersion).toBe('3.10.0-stable');
         expect(config.jmeVersion).toBe(defaultVersion);
-        expect(config.libJgliosPluginVersion).toBe('0.10');
+        expect(config.libJgliosPluginVersion).toBe('0.11');
+        expect(config.nativeImagePluginVersion).toBe(defaultVersion);
+        expect(config.engineModuleVersion('jme3-testdata')).toBe('2026-10-31-3');
         expect(config.javaToolchainVersion).toBe(25);
         expect(config.recommendedJavaVersion(['windows', 'linux', 'macos'])?.version).toBe(11);
         expect(config.recommendedJavaVersion(['windows', 'android', 'ios'])?.version).toBe(11);
@@ -49,6 +51,7 @@ describe('InitializerConfig', () => {
         const beta2 = versions.get('3.10.0-beta2')!;
         const beta3 = versions.get('3.10.0-beta3')!;
         expect(beta3.platforms).toEqual(beta2.platforms);
+        expect(beta3.libJgliosPluginVersion).toBe('0.10');
         expect(beta3.nativeImagePluginVersion).toBe('3.10.0-beta3');
         expect(beta3.engineModuleVersion('jme3-testdata')).toBe('2026-10-31-3');
         expect(beta2.engineModuleVersion('jme3-testdata')).toBe('3.10.0-beta2');

@@ -1,7 +1,12 @@
 {
   "siteUrl": "https://start.jmonkeyengine.org",
-  "defaultVersion": "3.10.0-beta3",
+  "defaultVersion": "3.10.0-stable",
   "versions": {
+    "3.10.0-stable": {
+      "profile": "3.10",
+      "plugins": {"libJgliosPlugin": "0.11"},
+      "moduleVersions": {"jme3-testdata": "2026-10-31-3"}
+    },
     "3.10.0-beta3": {"profile": "3.10", "moduleVersions": {"jme3-testdata": "2026-10-31-3"}},
     "3.10.0-beta2": {"profile": "3.10"}
   },
