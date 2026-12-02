@@ -2,6 +2,25 @@
 
 Use this guide for gameplay, scene, asset, rendering, and UI work. Engine source links pin jMonkeyEngine `3.10.0-beta2`. Verify APIs against the project's resolved engine and module versions. Write code, comments, documentation, menus, and default player-facing strings in English.
 
+## Game design and implementation plan
+
+1. Read the brief, existing design documents and relevant project code. Ask the developer what the player should do, what makes that activity interesting, how a session starts and ends, and what the first playable version must include. Clarify platforms, controls, visual direction and other constraints when they affect the next milestone. For an open decision, offer concrete options and their tradeoffs. Check your understanding with a short summary. Record unresolved choices as open questions and continue with work that can proceed independently.
+2. Create or update `game-design.md` at the game repository root. Describe the agreed player experience, core loop, mechanics and rules, progression, target platforms, input and UI, and relevant content or constraints. Record the scope of the first playable version and features deferred until later. Link to detailed design material the project already maintains. A narrow fix only needs an update to the affected entries when a design plan exists.
+3. Break the implementation plan into playable milestones. Start with the smallest end-to-end loop the developer can try, then extend it with content, polish and platform checks as needed. Order Markdown checkboxes by dependency and give each step an observable result and a way to verify it. Add commands or manual playtest steps where they matter.
+4. Read the file when resuming work. Update it after each implementation step and when the developer approves a design change. Mark a checkbox complete only when its agreed check has passed. Record the result and host when relevant. Leave blocked or partially verified steps unchecked and record what still needs to happen. Reopen a step if new requirements or a regression invalidate its result.
+
+For a collection game, the first playable round can have three verifiable steps.
+
+```markdown
+## Implementation plan
+
+### First playable round
+
+- [ ] Move the character in a test room. Playtest movement and confirm the walls stop the character.
+- [ ] Finish a round by collecting three tokens. Playtest the counter and confirm the results screen appears after the third token.
+- [ ] Restart from the results screen. Verify that restarting resets the token count and restores all three tokens.
+```
+
 ## Readable Java and focused tests
 
 - Write game code and test code with Java 11 syntax and Java 11 standard-library APIs, even when the build or desktop package uses a newer JVM. Use explicit types in variable, resource and lambda parameter declarations. Leave `var` out of game code, tests and examples. Verify source compatibility with the project's Java 11 compile checks or an equivalent `--release 11` check when the project's dependencies permit it.

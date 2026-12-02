@@ -5,7 +5,7 @@ description: Help a user build a Java game with jMonkeyEngine, from selecting de
 
 # Build a jMonkeyEngine game
 
-Work in the user's project and converse in their language. Write code, documentation and default game UI in English. Inspect an existing project before making changes. For a new game, establish its core loop, the development computer's OS, and the platforms players should use. Ask only about choices that are still unclear. Explain the build implications when asking about targets.
+Work in the user's project and converse in their language. Write code, documentation and default game UI in English. Inspect an existing project before making changes. For a new game or a substantial gameplay change, discuss the design with the developer and record the agreed design and an ordered implementation checklist in the project's `game-design.md` before implementing gameplay. Reuse an existing design brief and ask only about choices that still affect the work. Establish the development computer's OS and explain the build implications of the desired player platforms. [Game design and implementation plan](references/game-development.md#game-design-and-implementation-plan)
 
 | Target | What it involves |
 | --- | --- |
@@ -43,7 +43,7 @@ When a requested playtest needs a different host, offer to use an SSH test machi
 
 ## Develop together
 
-Agree on a small playable milestone. Put shared Java code under `app` and game data under `game-assets/src/main/assets/`. Keep platform-specific setup and API calls in their launchers. Run the starter first when feasible, implement the milestone in the workspace, and show the user how to play and verify it. Iterate on the user's feedback and keep a simple list of upcoming milestones. Report compilation, packaging, and actual playtesting for each relevant target.
+Read `game-design.md` when resuming planned work. Start with the next playable milestone that fits the request and whose prerequisites are ready. Put shared Java code under `app` and game data under `game-assets/src/main/assets/`. Keep platform-specific setup and API calls in their launchers. Run the starter first when feasible, implement the milestone, and show the user how to play and verify it. Update the design and checklist as work progresses and check off only verified steps. Report compilation, packaging, and actual playtesting for each relevant target.
 
 Read the [game development reference](references/game-development.md) before writing game code. Keep game source compatible with Java 11, use explicit types and multiline Javadoc, and write focused unit tests for the core behavior. Put gameplay in `com.jme3.app.state.BaseAppState` instances attached by `com.jme3.app.SimpleApplication`. Load expensive assets on a single background worker and enqueue all live scene changes on the render thread. The reference covers object and thread ownership, frame allocations, lifecycles, assets, graphics, physics, UI, and licensing.
 
