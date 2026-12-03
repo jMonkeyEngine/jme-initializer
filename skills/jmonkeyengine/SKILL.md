@@ -60,6 +60,8 @@ Read the [game development reference](references/game-development.md) before wri
 
 Put gameplay in `com.jme3.app.state.BaseAppState` instances attached by `com.jme3.app.SimpleApplication`. Load expensive assets on a single background worker and enqueue all live scene changes on the render thread. For physics, follow the [Minie and JBullet selection guide](references/game-development.md#physics-backend-and-collision-shapes).
 
+Use jME's batching and hardware instancing where they reduce rendering cost. Choose by mesh reuse, material, animation and which objects are usually visible together. [Batching, instancing and culling](references/engine-systems.md#batching-and-instancing)
+
 Disable the default fly camera during gameplay and reserve it for debugging. Create a [camera controller](references/engine-systems.md#camera-and-character-follow) that follows the game’s movement, framing and input rules. For first-person games, [set the field of view and test wall clearance](references/engine-systems.md#first-person-camera).
 
 Use the [input and saves reference](references/input-and-saves.md) for platform-specific controls, touch and virtual joysticks, lifecycle checks, and J3O saves. Use the [engine systems reference](references/engine-systems.md) for camera, render buckets, audio, animation, motion paths, terrain, voxel worlds, and VR. For multiplayer, follow the [SpiderMonkey reference](references/multiplayer.md) to set up a separate Java server and explicit message codecs.
