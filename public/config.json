@@ -105,7 +105,7 @@
           "name": "Hardened Native Allocator",
           "recommended": true,
           "description": "Cross-platform hardened native allocator with advanced memory management.",
-          "module": {"id": "jme3-saferallocator", "target": "app"}
+          "module": {"id": "jme3-saferallocator", "target": "app", "profiles": ["SAFER_ALLOCATOR"]}
         },
         {
           "id": "platform",

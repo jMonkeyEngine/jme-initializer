@@ -88,6 +88,7 @@ export class ProjectOptions {
         for (const identifier of this.coreModules) {
             for (const profile of this.config.coreModule(identifier).profiles) profiles.add(profile);
         }
+        for (const profile of this.config.allocator(this.allocator).module?.profiles ?? []) profiles.add(profile);
         if (this.iosLegacy) profiles.add('IOS_LEGACY');
         return profiles;
     }

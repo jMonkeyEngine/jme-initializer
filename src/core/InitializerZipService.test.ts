@@ -34,7 +34,10 @@ describe('InitializerZipService', () => {
             .toContain('settings.setRenderer(AppSettings.LWJGL_OPENGL32)');
         expect(await output.file('platform-desktop/src/main/java/org/example/game/desktop/DesktopLauncher.java')?.async('string'))
             .toContain('game.setShowSettings(true)');
-        expect(await output.file('app/build.gradle.kts')?.async('string')).toContain(`jme3-saferallocator:${config.jmeVersion}`);
+        const appGradle = await output.file('app/build.gradle.kts')?.async('string');
+        expect(appGradle).toContain(`jme3-saferallocator:${config.jmeVersion}`);
+        expect(appGradle).toContain('org.jmonkeyengine:native-loader:');
+        expect(appGradle).toContain('org.jmonkeyengine:native-os:');
         expect(await output.file('icon.png')?.async('uint8array')).toEqual(customIcon);
         expect(output.file('gradle/wrapper/gradle-wrapper.jar')).not.toBeNull();
         expect(output.file('gradlew')?.unixPermissions).toBe(0o100755);
@@ -71,6 +74,8 @@ describe('InitializerZipService', () => {
         expect(iosGradle).toContain(`org.ngengine:libjglios-openal-ios:${config.libJgliosPluginVersion}`);
         expect(appGradle).toContain(`jme3-effects:${config.jmeVersion}`);
         expect(appGradle).not.toContain('jme3-saferallocator');
+        expect(appGradle).not.toContain('nativeBootstrapVersion');
+        expect(appGradle).not.toContain('saferAllocVersion');
         expect(desktopLauncher).not.toContain('setResolution');
         expect(desktopLauncher).not.toContain('setVSync');
         expect(desktopLauncher).toContain('settings.setRenderer(AppSettings.LWJGL_OPENGL45)');
