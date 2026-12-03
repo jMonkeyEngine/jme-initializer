@@ -13,7 +13,11 @@ For a new game, ask the user what they want to call it during the opening conver
 
 Work in the user's project and converse in their language. Write code, documentation and default game UI in English. Inspect an existing project before making changes. For a new game or a substantial gameplay change, discuss the design with the developer and record the agreed design and an ordered implementation checklist in the project's `game-design.md` before implementing gameplay. Reuse an existing design brief and ask only about choices that still affect the work. Establish the development computer's OS and explain the build implications of the desired player platforms. [Game design and implementation plan](references/game-development.md#game-design-and-implementation-plan)
 
-Search the jMonkeyEngine Library before implementing a new capability. Use a published module when it meets the requirements for the project's engine version and targets. Implement the feature locally if the search finds no suitable module. [Catalog search and Gradle integration](references/research.md#library-modules)
+Choose how to implement a feature in this order:
+
+1. Start with the APIs and official modules shipped with the project's jMonkeyEngine release. If they cover the feature, use them directly and write the game-specific bindings or adapters they need. For example, bind a gamepad's axes and buttons to gameplay actions through the engine's input system. [Controller mappings](references/input-and-saves.md#map-gameplay-actions-to-desktop-and-mobile-controls)
+2. If a substantial part of the feature is missing, search the jMonkeyEngine Library for that specific capability. Use a listed module with published artifacts when it supports the project's engine version and targets. [Catalog search and Gradle integration](references/research.md#library-modules)
+3. If no suitable module exists, implement the missing behavior in the game using the engine components that already fit.
 
 Keep the published artifacts of the game's listed jMonkeyEngine Library modules up to date. When adding a module or preparing a release, check the Library for newer artifacts, verify compatibility, and adapt the game code to API changes as part of the update. [Updating listed modules](references/research.md#updating-listed-modules)
 
