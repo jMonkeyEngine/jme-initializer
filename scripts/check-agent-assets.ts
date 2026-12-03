@@ -23,6 +23,11 @@ for (const file of ['gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar
     'game-assets/src/main/assets/assets-readme.txt']) {
     assert.ok(starter.file(file), file);
 }
+const workflowPath = '.github/workflows/game-build.yml';
+const workflow = await starter.file(workflowPath)!.async('string');
+for (const [, helper] of workflow.matchAll(/(\.github\/release\/[a-z-]+\.(?:sh|gradle))/g)) {
+    assert.ok(starter.file(helper!), `Missing release workflow helper: ${helper}`);
+}
 assert.match(await starter.file('platform-desktop/build.gradle.kts')!.async('string'), /apply.*windows-proton\.gradle/);
 assert.equal(starter.file('gradlew')?.unixPermissions, 0o100755);
 assert.match(await starter.file('platform-ios/build.gradle.kts')!.async('string'), /getOrElse\(false\)/);
@@ -89,6 +94,8 @@ try {
     }
     execFileSync(process.execPath, [generator, '--output', linux, '--platforms', 'linux']);
     const linuxOnly = await JSZip.loadAsync(await readFile(linux), {checkCRC32: true});
+    assert.equal(await linuxOnly.file(workflowPath)!.async('string'), workflow);
+    assert.ok(linuxOnly.file('.github/release/discover.gradle'));
     assert.equal(linuxOnly.file('gradle/libs/windows-proton.gradle'), null);
     assert.doesNotMatch(await linuxOnly.file('platform-desktop/build.gradle.kts')!.async('string'), /windows-proton/);
     const linuxBuild = await linuxOnly.file('platform-desktop/build.gradle.kts')!.async('string');

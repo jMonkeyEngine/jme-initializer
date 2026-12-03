@@ -121,3 +121,18 @@ and engine exclusions are in `app/build.gradle.kts`. Original Library snippets a
 [MODULE_LINKS]
 
 [Support jMonkeyEngine](https://jmonkeyengine.org/donate/) and the module authors through their project pages.
+
+## GitHub Actions game builds
+
+Push the generated project, including its `.github` directory, to GitHub. **Build game packages** runs on branch pushes, pull requests, manual runs and published releases. It discovers the enabled launcher projects and registered Gradle tasks on each run. A disabled target is skipped. A build or signing failure on an enabled target fails the workflow.
+
+Download the archives from the workflow run. Publishing a GitHub Release builds the tagged revision and attaches its packages to that release after the enabled builds succeed. The publishing job needs repository contents write permission.
+
+[IF=DESKTOP]Desktop builds use the standalone profile and bundle a Java runtime. Enabled targets produce Windows x64 ZIPs, Linux x64 and ARM64 tarballs, and macOS Intel and Apple Silicon app ZIPs. The optional Proton compatibility launcher can be exported separately.
+[/IF=DESKTOP]
+[IF=ANDROID]Android builds use `assembleRelease`. The default APK is unsigned and needs signing before installation. For installable release APKs, set the Actions secrets `ANDROID_KEYSTORE` (base64 keystore), `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Reuse the game's signing key across releases.
+[/IF=ANDROID]
+[IF=MACOS]macOS builds use ad-hoc signing by default. For Developer ID signing on published releases, set Actions secrets `MACOS_CERTIFICATE_P12` (base64 Developer ID Application certificate and private key) and `MACOS_CERTIFICATE_PASSWORD`. To notarize the signed app, also set the secret `MACOS_NOTARY_KEY_P8` (the complete multiline App Store Connect team API private key) and Actions variables `MACOS_NOTARY_KEY_ID` and `MACOS_NOTARY_ISSUER`. CI submits the app to Apple, waits for acceptance and staples the ticket before creating the final ZIP. [Apple notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+[/IF=MACOS]
+[IF=IOS]iOS builds produce a zipped device `.app`. The default bundle needs signing before installation. For a signed app bundle and an App Store distribution IPA on published releases, set Actions secrets `IOS_CERTIFICATE_P12` (base64 Apple Distribution certificate and private key), `IOS_CERTIFICATE_PASSWORD`, and `IOS_PROFILE` (base64 App Store provisioning profile matching the game's bundle ID). The IPA can be submitted separately to App Store Connect. This distribution path uses iOS provisioning and signing. [libJGLIOS signing configuration](https://github.com/NostrGameEngine/libJGLIOS#usage)
+[/IF=IOS]

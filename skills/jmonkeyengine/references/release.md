@@ -2,6 +2,8 @@
 
 Build and playtest the game's release artifacts for the channels and architectures the user wants. Confirm the game identity, version, and publishing channel. Keep local test exports available for smoke tests.
 
+The starter includes `.github/workflows/game-build.yml`. It discovers enabled Gradle targets, builds downloadable packages on push, pull request or manual dispatch, and attaches the packages to a published GitHub Release. Use a manual run to check packaging before publishing. See the generated game's README for release signing and notarization settings.
+
 ## Shared game data
 
 Place models, textures, and sounds under `game-assets/src/main/assets/`. Preserve the case and paths used by the game's AssetManager calls. If migrating an older starter, move game data from `app/src/main/resources/` and keep classpath configuration, service declarations and other Java metadata there.

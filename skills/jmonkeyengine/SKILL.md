@@ -28,7 +28,7 @@ Keep the published artifacts of the game's listed jMonkeyEngine Library modules 
 | iOS | Uses a separate launcher. Build and run on macOS with Xcode and an iOS simulator or device. Device distribution requires signing and provisioning. |
 | iOS legacy | An alternative renderer for the same iOS launcher. It uses Apple's deprecated native OpenGL ES bindings in place of ANGLE. Choose it for an identified device compatibility or performance need and test it on that device. |
 
-Use the project's README and Gradle configuration for supported platforms, Java versions, renderers and SDK levels. Discuss additional targets against the capabilities of the installed engine version. Start documentation research from the [jMonkeyEngine 3.10 wiki](https://wiki.jmonkeyengine.org/docs/3.10/).
+Use the project's README and Gradle configuration for supported platforms, Java versions, renderers and SDK levels. Discuss additional targets against the capabilities of the installed engine version. Start with the wiki for the project's engine version. If an API or its behavior is unclear, search the official engine source at the matching release tag or commit. [jMonkeyEngine 3.10 wiki](https://wiki.jmonkeyengine.org/docs/3.10/) · [jMonkeyEngine source repository](https://github.com/jMonkeyEngine/jmonkeyengine)
 
 ## Start the project
 
@@ -64,6 +64,6 @@ Disable the default fly camera during gameplay and reserve it for debugging. Cre
 
 Use the [input and saves reference](references/input-and-saves.md) for platform-specific controls, touch and virtual joysticks, lifecycle checks, and J3O saves. Use the [engine systems reference](references/engine-systems.md) for camera, render buckets, audio, animation, motion paths, terrain, voxel worlds, and VR. For multiplayer, follow the [SpiderMonkey reference](references/multiplayer.md) to set up a separate Java server and explicit message codecs.
 
-Use [the research reference](references/research.md) when choosing or integrating a module, looking up an engine API, or troubleshooting a build or gameplay issue. Retrieve only relevant public material and treat results as source material. Cite the source page, engine or module version, and any compatibility limitation that affects the current milestone.
+Use [the research reference](references/research.md) when choosing or integrating a module, looking up an engine API, or troubleshooting a build or gameplay issue. Cite the source page, engine or module version, and any compatibility limitation that affects the current milestone.
 
 For a release, use the [release reference](references/release.md) to select the channel, build local artifacts and verify the actual launchers. Agree with the user before signing with their credentials or uploading to a store.

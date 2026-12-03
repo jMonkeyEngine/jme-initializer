@@ -1,0 +1,167 @@
+name: Build game packages
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    outputs:
+      enabled: ${{ steps.targets.outputs.enabled }}
+      matrix: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - id: targets
+        name: Discover enabled Gradle targets
+        env:
+          SIGN_IOS: ${{ github.event_name == 'release' && (secrets.IOS_CERTIFICATE_P12 != '' || secrets.IOS_CERTIFICATE_PASSWORD != '' || secrets.IOS_PROFILE != '') }}
+        run: bash gradlew --no-configure-on-demand --no-configuration-cache -I .github/release/discover.gradle :gameReleaseMatrix
+
+  build:
+    needs: discover
+    if: needs.discover.outputs.enabled == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET: ${{ matrix.target }}
+      TASK: ${{ matrix.task }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Configure iOS distribution signing
+        if: github.event_name == 'release' && matrix.task == ':platform-ios:buildIosApp'
+        env:
+          CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROFILE: ${{ secrets.IOS_PROFILE }}
+        run: |
+          bash .github/release/import-certificate.sh
+          printf '%s' "${IOS_PROFILE:?Missing iOS provisioning profile}" | base64 -D > "$RUNNER_TEMP/game.mobileprovision"
+          echo "IOS_RELEASE_PROVISIONING_PROFILE=$RUNNER_TEMP/game.mobileprovision" >> "$GITHUB_ENV"
+      - name: Build release APK
+        if: matrix.target == 'android'
+        env:
+          KEYSTORE: ${{ github.event_name == 'release' && secrets.ANDROID_KEYSTORE || '' }}
+          STORE_PASSWORD: ${{ github.event_name == 'release' && secrets.ANDROID_STORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ github.event_name == 'release' && secrets.ANDROID_KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ github.event_name == 'release' && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          if [[ -n "$KEYSTORE$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            : "${KEYSTORE:?}" "${STORE_PASSWORD:?}" "${KEY_ALIAS:?}" "${KEY_PASSWORD:?}"
+            umask 077
+            store="$RUNNER_TEMP/game.keystore"
+            trap 'rm -f "$store"' EXIT
+            printf '%s' "$KEYSTORE" | base64 --decode > "$store"
+            env "ORG_GRADLE_PROJECT_android.injected.signing.store.file=$store" \
+                "ORG_GRADLE_PROJECT_android.injected.signing.store.password=$STORE_PASSWORD" \
+                "ORG_GRADLE_PROJECT_android.injected.signing.key.alias=$KEY_ALIAS" \
+                "ORG_GRADLE_PROJECT_android.injected.signing.key.password=$KEY_PASSWORD" \
+                bash gradlew --no-daemon "$TASK"
+          else
+            bash gradlew "$TASK"
+          fi
+      - name: Build Windows standalone
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\gradlew.bat $env:TASK -PjmeReleaseProfile=standalone "-PjmeReleaseTarget=$env:TARGET"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path packages -Force | Out-Null
+          tar.exe -a -cf "packages/game-$env:TARGET.zip" -C "platform-desktop/build/releases/standalone/$env:TARGET" .
+      - name: Build game
+        if: matrix.target != 'android' && runner.os != 'Windows'
+        run: |
+          case "$TARGET" in
+            ios) bash gradlew "$TASK" ;;
+            macos-*) bash gradlew "$TASK" -PjmeReleaseProfile=standalone "-PjmeReleaseTarget=$TARGET" -PjmeReleaseExtractNatives=true ;;
+            *) bash gradlew "$TASK" -PjmeReleaseProfile=standalone "-PjmeReleaseTarget=$TARGET" ;;
+          esac
+      - name: Sign and notarize macOS release when configured
+        if: github.event_name == 'release' && startsWith(matrix.target, 'macos-')
+        env:
+          CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.MACOS_NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ vars.MACOS_NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ vars.MACOS_NOTARY_ISSUER }}
+        run: bash .github/release/sign-macos.sh
+      - name: Package target
+        if: runner.os != 'Windows'
+        run: |
+          set -eu
+          shopt -s nullglob
+          mkdir -p packages
+          desktop="platform-desktop/build/releases/standalone/$TARGET"
+          case "$TARGET" in
+            linux-*) tar -czf "packages/game-$TARGET.tar.gz" -C "$desktop" . ;;
+            macos-*)
+              apps=("$desktop"/*.app)
+              [[ ${#apps[@]} == 1 ]]
+              ditto -c -k --keepParent "${apps[0]}" "packages/game-$TARGET.zip" ;;
+            android)
+              apks=(platform-android/build/outputs/apk/release/*.apk)
+              [[ ${#apks[@]} -gt 0 ]]
+              cp "${apks[@]}" packages/ ;;
+            ios)
+              if [[ "$TASK" == :platform-ios:buildIosApp ]]; then
+                apps=(platform-ios/build/ios-release/Payload/*.app)
+                ipas=(platform-ios/build/ios-release/*.ipa)
+                [[ ${#ipas[@]} == 1 ]]
+                cp "${ipas[0]}" packages/game-ios.ipa
+                name=game-ios-device
+              else
+                apps=(platform-ios/build/ios-graal-device/*.app)
+                name=game-ios-device-unsigned
+              fi
+              [[ ${#apps[@]} == 1 ]]
+              ditto -c -k --keepParent "${apps[0]}" "packages/$name.zip" ;;
+          esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: game-${{ matrix.target }}
+          path: packages/*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: game-*
+          path: packages
+          merge-multiple: true
+      - name: Attach packages to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" packages/* --repo "$GITHUB_REPOSITORY" --clobber

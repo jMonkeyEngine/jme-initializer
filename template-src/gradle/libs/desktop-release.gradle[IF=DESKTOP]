@@ -37,6 +37,10 @@ def targets = [
     'macos-x64': ['mac', 'amd64'], 'macos-arm64': ['mac', 'aarch64'], 'linux-proton-x64': ['windows', 'amd64']
 ]
 def supportedPlatforms = [ [DESKTOP_TARGETS] ]
+// The release workflow discovers native standalone targets from this same selection.
+project.ext.jmeStandaloneTargets = targets.keySet().findAll { target ->
+    target != 'linux-proton-x64' && supportedPlatforms.contains(target.tokenize('-').first())
+}
 def steamRuntimeVersion = '4.0.20261110.268882'
 def steamRuntimes = [
     'steamrt4':       ['SteamLinuxRuntime_4.tar.xz',       '44ac1a893aab6d8b602e08f36e857c1aaae268a7842731683b09db83dc627f24'],

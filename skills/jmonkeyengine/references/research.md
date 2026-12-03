@@ -36,16 +36,7 @@ Use the structured detail response to patch the project's Gradle files.
 - Start with the [jMonkeyEngine 3.10 wiki](https://wiki.jmonkeyengine.org/docs/3.10/) for this starter. For an existing project outside the 3.10 series, choose the documentation for its engine version and verify APIs against that release.
 - If the developer supplies a reachable versioned wiki preview, use its navigation to find matching pages. Share public links when available so references are usable outside the developer's network.
 - Fetch the versioned index and follow its navigation links. For a shell-friendly list of 3.10 pages, filter the versioned sitemap by topic. The 3.10 pages use directory URLs under `/docs/3.10/`. Fetch the chosen HTML page and extract its article text with a reader or HTML parser. A web search restricted to `site:wiki.jmonkeyengine.org/docs/3.10/` can find wording that does not appear in page URLs. [3.10 sitemap](https://wiki.jmonkeyengine.org/docs/3.10/sitemap.xml)
-- For exact method signatures or differences between versions, inspect the released engine's sources or Javadoc for the dependency on the project's classpath. Prefer the versioned sources for behavior that changed after a wiki tutorial.
-
-## Community forum
-
-```text
-curl -fsS -G "https://hub.jmonkeyengine.org/search.json" --data-urlencode "q=SimpleApplication"
-curl -fsS "https://hub.jmonkeyengine.org/t/47189.json"
-```
-
-Discourse search returns `topics` (titles, IDs and slugs) and `posts` (snippets and topic IDs). Match them by topic ID. Read `post_stream.posts[].cooked` as HTML text for public posts and cite the human-readable link `https://hub.jmonkeyengine.org/t/<topic-id>`. Check dates, versions and later replies before following a workaround. Respect rate limits and the forum's published content policy. If an endpoint denies access, use publicly available links through a permitted search tool or continue with the wiki and engine source.
+- To resolve a doubt, identify the engine version Gradle actually resolved and open its tag or commit in the official repository. Search for the class or method, then follow its implementation, relevant backend, tests or examples. For example, to check how joystick axes bind to actions, search for `JoystickAxis.assignAxis` and its implementations. Cite the file at that revision. The matching sources JAR or a local checkout at the same revision also works. [Official engine repository](https://github.com/jMonkeyEngine/jmonkeyengine)
 
 ## Skill updates and starter review
 
