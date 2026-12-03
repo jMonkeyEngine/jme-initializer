@@ -108,4 +108,6 @@ try {
     await rm(temporary, {recursive: true, force: true});
 }
 
+execFileSync(process.platform === 'win32' ? 'python' : 'python3', [path.join(root, 'scripts', 'test-starter-review.py')], {stdio: 'inherit'});
+
 console.log('Agent artifacts, reproducible starter and headless project generation verified.');

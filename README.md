@@ -50,6 +50,11 @@ repository copy. If the bytes changed, it commits only `skills/jmonkeyengine/ass
 using the workflow token. This push does not start another run. The same
 workflow publishes the installable ZIP at `/skills/jmonkeyengine-skill.zip`.
 
+When the agent resumes a game, the skill checks its installer for updates and
+compares the bundled starter with the last review in the game's
+`.jme-starter.json`. The agent ports relevant changes and records the result.
+[Installer commands, starter comparison and existing games](skills/jmonkeyengine/references/research.md#skill-updates-and-starter-review)
+
 ## Embed
 
 ```html

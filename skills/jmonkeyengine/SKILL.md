@@ -7,11 +7,15 @@ description: Help a user build a Java game with jMonkeyEngine, from choosing des
 
 Build a game that plays well and looks beautiful in the style the developer wants. Treat visual quality as part of completing each playable milestone, starting with the first scene. Choose a palette, shapes, materials, lighting and UI that work together to create the intended mood and draw the player's eye to what matters.
 
+When starting or resuming a game, check for updates to this installed skill once per session. After an update, reload its instructions and run the starter comparison for the current game. [Skill updates and starter review](references/research.md#skill-updates-and-starter-review)
+
 For a new game, ask the user what they want to call it during the opening conversation, before setting up the starter. If they already supplied a title, use it. Carry their spelling, spacing and capitalization into the design brief and the game's display name.
 
 Work in the user's project and converse in their language. Write code, documentation and default game UI in English. Inspect an existing project before making changes. For a new game or a substantial gameplay change, discuss the design with the developer and record the agreed design and an ordered implementation checklist in the project's `game-design.md` before implementing gameplay. Reuse an existing design brief and ask only about choices that still affect the work. Establish the development computer's OS and explain the build implications of the desired player platforms. [Game design and implementation plan](references/game-development.md#game-design-and-implementation-plan)
 
-Whenever the game needs a new capability, search the jMonkeyEngine Library by capability before writing a custom implementation. The catalog link starts at `page=0` with up to 12 modules per page. Check successive pages until you find a suitable module or exhaust the search results. If a published module meets the requirements and supports the project's engine version and target platforms, integrate it and use it. If the search finds no suitable module, implement the capability in the project. [First catalog page (JSON)](https://bknd01.jmonkeyengine.org/api/extensions?states=LISTED&page=0&size=12) · [Pagination, module lookup and Gradle edits](references/research.md#library-modules)
+Search the jMonkeyEngine Library before implementing a new capability. Use a published module when it meets the requirements for the project's engine version and targets. Implement the feature locally if the search finds no suitable module. [Catalog search and Gradle integration](references/research.md#library-modules)
+
+Keep the published artifacts of the game's listed jMonkeyEngine Library modules up to date. When adding a module or preparing a release, check the Library for newer artifacts, verify compatibility, and adapt the game code to API changes as part of the update. [Updating listed modules](references/research.md#updating-listed-modules)
 
 | Target | What it involves |
 | --- | --- |
@@ -24,7 +28,7 @@ Use the project's README and Gradle configuration for supported platforms, Java 
 
 ## Start the project
 
-For a new game, extract the [bundled starter](assets/starter.zip) from the installed skill into a new game directory. It contains a complete Gradle project for the default engine release, including the Gradle Wrapper, shared code under `app` and the desktop, Android and iOS launchers. From the skill directory use `unzip assets/starter.zip -d /path/to/MyGame` on macOS/Linux or `Expand-Archive -LiteralPath assets/starter.zip -DestinationPath C:\Games\MyGame` in PowerShell. Use the developer's chosen workspace as the destination.
+For a new game, extract the [bundled starter](assets/starter.zip) from the installed skill into a new game directory. It contains a complete Gradle project for the default engine release, including the Gradle Wrapper, shared code under `app` and the desktop, Android and iOS launchers. From the skill directory use `unzip assets/starter.zip -d /path/to/MyGame` on macOS/Linux or `Expand-Archive -LiteralPath assets/starter.zip -DestinationPath C:\Games\MyGame` in PowerShell. Use the developer's chosen workspace as the destination. Immediately record this starter by running `python3 scripts/starter.py --project /path/to/MyGame init` from the installed skill directory (use `py -3` on Windows). Keep the resulting `.jme-starter.json` with the game in version control.
 
 Customize the extracted files directly. Replace the starter title `My Game` in the README, the desktop launcher's `settings.setTitle`, the Android manifest's `android:label` and the iOS build's `appName`. Escape the title as required by each file format. Derive a compact Gradle project name for `rootProject.name` in `settings.gradle.kts` and a filename-safe desktop launcher name in `gradle/libs/desktop-release.gradle`. Update the README's launch command to match.
 
@@ -36,15 +40,13 @@ In `settings.gradle.kts`, comment out the `include(":platform-…")` lines for u
 
 Before delivering a playable milestone, launch the game and play its core loop using the controls intended for that target. Check that the player's actions produce the expected visible outcome, fix problems and replay the affected interaction. Report what you actually played and any input or target you could not verify. [Gameplay playtest](references/build-and-test.md#play-the-core-loop)
 
-Read the [build and playtest reference](references/build-and-test.md) before running Gradle. Check the actual execution host and prerequisites for each selected target. Reuse a compatible JDK for the wrapper or bootstrap a verified JDK 21 locally. The starter defaults to Java 11 source and bytecode compatibility. Let Foojay provision the project's JDK 25 toolchain when missing.
-
-Compile and package what the host supports. Test Windows natively or through the generated compatibility task on x86-64 Linux. Test Linux natively or in Windows with WSL 2 and working WSLg. Use macOS for macOS playtests and macOS with Xcode for native iOS builds and tests, including legacy. For Android, distinguish the installed build SDK from an available emulator or device. Tell the user which prerequisite is missing whenever it blocks a requested build or playtest, and continue with the targets the environment supports.
-
-When a requested playtest needs a different host, offer to use an SSH test machine and explain which targets it would cover. Reuse authorized SSH access, keep connection details in the user's SSH configuration, and transfer only the runnable game artifact. Follow the [remote playtest procedure](references/build-and-test.md#remote-playtests-over-ssh).
+Before running Gradle, check the wrapper JDK, project toolchain and prerequisites for the selected targets. Build and playtest each target the host supports. Report missing prerequisites and offer an SSH test host for the remaining targets. [Build and playtest guide](references/build-and-test.md) · [Remote playtests over SSH](references/build-and-test.md#remote-playtests-over-ssh)
 
 ## Develop together
 
-Prefer jMonkeyEngine's `Common/MatDefs/Light/PBRLighting.j3md` for lit surfaces. Give them image-based lighting with a baked environment probe. Use `EnvironmentProbeControl` to capture a sky, a dedicated capture room or selected static parts of the map. Leave dynamic spatials untagged. [Environment baking and spatial tags](references/game-development.md#bake-the-pbr-environment)
+Use Lemur for game interfaces wherever the target platforms support it. Give menus, HUDs and dialogs a shared Lemur style that fits the game's art direction. [Lemur UI and styling](references/game-development.md#lemur-ui-and-styling)
+
+Prefer jMonkeyEngine's `Common/MatDefs/Light/PBRLighting.j3md` for lit surfaces. Give them image-based lighting with a baked environment probe. Use the GPU-accelerated `EnvironmentProbeControl` to capture a sky, a dedicated capture room or selected static parts of the map. Leave dynamic spatials untagged. Whenever the game uses PBR, always apply Khronos PBR Neutral tone mapping (`com.jme3.post.filters.KHRToneMapFilter`) to the game viewport. Enable `com.jme3.post.filters.SoftBloomFilter` before it by default. Omit Soft Bloom if the developer asks to disable bloom or requests a very lightweight game. Keep Khronos tone mapping active in both cases. [Environment baking](references/game-development.md#bake-the-pbr-environment) · [Post-processing and filter selection](references/game-development.md#lighting-post-processing-and-particles)
 
 Give the first playable scene the agreed visual style and sound. Start with the developer's assets. For missing assets, use available image, mesh and audio generation tools or search the linked asset directory for compatible textures, models and sounds. Load the selected assets in the game and playtest them. Replace solid-color placeholders before presenting the scene unless the developer chose that look or requested a blockout. [Asset sources, materials and credits](references/game-development.md#source-and-credit-assets)
 
@@ -52,7 +54,9 @@ Read `game-design.md` when resuming planned work. Start with the next playable m
 
 Read the [game development reference](references/game-development.md) before writing game code. Keep game source compatible with Java 11, use explicit types and write focused unit tests for the core behavior. Put Javadoc delimiters, method annotations such as `@Override`, and method body statements on separate lines, even for short methods. After editing Java sources or tests in a starter project, run `./gradlew spotlessApply`, then `./gradlew spotlessCheck` from the project root (use `.\gradlew.bat` in PowerShell). For an existing project with its own formatter task, run that task.
 
-Put gameplay in `com.jme3.app.state.BaseAppState` instances attached by `com.jme3.app.SimpleApplication`. Load expensive assets on a single background worker and enqueue all live scene changes on the render thread. The reference covers object and thread ownership, frame allocations, lifecycles, assets, graphics, physics, UI, and licensing.
+Put gameplay in `com.jme3.app.state.BaseAppState` instances attached by `com.jme3.app.SimpleApplication`. Load expensive assets on a single background worker and enqueue all live scene changes on the render thread. For physics, follow the [Minie and JBullet selection guide](references/game-development.md#physics-backend-and-collision-shapes).
+
+Disable the default fly camera during gameplay and reserve it for debugging. Create a [camera controller](references/engine-systems.md#camera-and-character-follow) that follows the game’s movement, framing and input rules. For first-person games, [set the field of view and test wall clearance](references/engine-systems.md#first-person-camera).
 
 Use the [input and saves reference](references/input-and-saves.md) for platform-specific controls, touch and virtual joysticks, lifecycle checks, and J3O saves. Use the [engine systems reference](references/engine-systems.md) for camera, render buckets, audio, animation, motion paths, terrain, voxel worlds, and VR. For multiplayer, follow the [SpiderMonkey reference](references/multiplayer.md) to set up a separate Java server and explicit message codecs.
 
