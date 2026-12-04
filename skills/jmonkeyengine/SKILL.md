@@ -48,6 +48,8 @@ Before running Gradle, check the wrapper JDK, project toolchain and prerequisite
 
 ## Develop together
 
+Document Java APIs with Javadoc that explains what each parameter means. Inside each nontrivial method, put a short comment before each significant step so a reader can follow the logic in order and understand why it works. Keep these comments current when changing the code. [Java documentation and example](references/game-development.md#readable-java-and-focused-tests)
+
 As you implement each feature, group its collaborating Java classes in a named subpackage of the game's base package. Give each type and member the narrowest access its callers and engine contracts require. [Java packages and access](references/game-development.md#java-packages-and-access)
 
 Use Lemur for game interfaces wherever the target platforms support it. Give menus, HUDs and dialogs a shared Lemur style that fits the game's art direction. [Lemur UI and styling](references/game-development.md#lemur-ui-and-styling)

@@ -26,8 +26,30 @@ For a collection game set in a moonlit garden, the first playable round could us
 
 - Write game code and test code with Java 11 syntax and Java 11 standard-library APIs, even when the build or desktop package uses a newer JVM. Use explicit types in variable, resource and lambda parameter declarations. Leave `var` out of game code, tests and examples. Verify source compatibility with the project's Java 11 compile checks or an equivalent `--release 11` check when the project's dependencies permit it.
 - Use clear names and organize code into classes with focused responsibilities. Define interfaces and implement them where a subsystem needs a clear contract or interchangeable behavior. Use abstract classes when related implementations share substantial behavior or a common lifecycle. Keep short, obvious logic inline if it appears only a few times. Extract a method when its name makes an operation easier to understand or when a shared rule needs a single implementation. Avoid tiny forwarding helpers that make the reader jump between methods.
-- Write and maintain Javadoc on classes, interfaces, constructors and methods. Put the opening `/**`, description and closing `*/` on their own lines, including for short or inherited documentation. Explain contracts, lifecycle, side effects and threading requirements where they matter. Keep parameter, return and exception documentation in sync with behavior. Use inline comments to explain important decisions or invariants where a reader encounters them. Let clear names and expressions explain routine statements.
+- Write and maintain Javadoc on classes, interfaces, constructors and methods. Put the opening `/**`, description and closing `*/` on their own lines, including for short or inherited documentation. Explain contracts, lifecycle, side effects and threading requirements where they matter. Use `@param` to explain what each input represents, including units, coordinate space or valid range where relevant. Describe the result with `@return` for non-void methods and the failure condition with `@throws` for exceptions that are part of the contract.
+- Inside a nontrivial method, walk the reader through its significant steps. Put a short comment immediately before each logical block explaining its purpose and, where it matters, why the order, calculation or guard is necessary. Group routine statements under the step they implement. When editing the method, check both its Javadoc and its comments against the new behavior.
 - Write a small set of deterministic unit tests for the game's core behavior and meaningful regressions. Cover essential rules such as scoring, state transitions or save/load behavior when the game uses them. Test observable results and important edge cases. Keep straightforward accessors and implementation details out of the suite unless they carry behavior worth protecting. Reuse the project's test setup and run the relevant test tasks. Use playtests for rendering, input and platform behavior.
+
+For example, the caller of this terrain method needs to know which coordinates it accepts. A reader changing its implementation also needs to know how negative coordinates and tile storage work.
+
+```java
+/**
+ * Returns the index of a world cell in its chunk's square tile array.
+ *
+ * @param worldX cell coordinate along the world X axis, possibly negative
+ * @param worldZ cell coordinate along the world Z axis, possibly negative
+ * @param chunkSize number of cells per side, positive with its square fitting in an int
+ * @return zero-based index of the cell within the chunk
+ */
+private static int tileIndex(int worldX, int worldZ, int chunkSize) {
+    // Wrap into chunk-local coordinates so cell -1 lands on the last cell of its chunk.
+    int localX = Math.floorMod(worldX, chunkSize);
+    int localZ = Math.floorMod(worldZ, chunkSize);
+
+    // Tiles are stored one X row at a time. Each step along Z skips a whole row.
+    return localZ * chunkSize + localX;
+}
+```
 
 ## Java packages and access
 
