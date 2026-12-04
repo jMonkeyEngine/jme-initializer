@@ -20,7 +20,7 @@ interface JmeReleaseServices {
 
 def execOperations = objects.newInstance(JmeReleaseServices).execOperations
 def packager = extensions.getByName('javapackager')
-def runtimeClasspath = configurations.runtimeClasspath
+def runtimeClasspath = project.ext.jmeDistributionClasspath
 def gameJar = tasks.named('jar')
 def stagedJars = layout.buildDirectory.dir('release-inputs/jars')
 def stage = tasks.register('stageDesktopRelease', Sync) {

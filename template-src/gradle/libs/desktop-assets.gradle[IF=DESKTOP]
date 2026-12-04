@@ -4,7 +4,7 @@ import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-def assets = rootProject.file('game-assets/src/main/assets')
+def assets = project(':game-assets').file('src/main/assets')
 def packs = layout.buildDirectory.dir('game-asset-packs')
 def buckets = providers.gradleProperty('jmeAssetBuckets').map { it.toInteger() }.orElse(16)
 def buildPacks = tasks.register('packGameAssets') {
@@ -55,4 +55,18 @@ def buildPacks = tasks.register('packGameAssets') {
     }
 }
 
-dependencies.add('runtimeOnly', files(packs.map { it.asFileTree.matching { include '*.jar' } }).builtBy(buildPacks))
+// IDE launches and Gradle run read the editable files directly.
+def liveAssets = files(assets)
+dependencies.add('runtimeOnly', liveAssets)
+
+// Ship only bucket JARs. Use the same classpath for packaging and for the generated launchers.
+def packedAssets = files(packs.map { it.asFileTree.matching { include '*.jar' } }).builtBy(buildPacks)
+ext.jmeDistributionClasspath = configurations.runtimeClasspath - liveAssets + packedAssets
+tasks.named('startScripts') {
+    classpath = files(tasks.named('jar')) + project.ext.jmeDistributionClasspath
+}
+distributions.main.contents {
+    // The application plugin also copies directory dependencies under lib/.
+    exclude { entry -> entry.file.toPath().startsWith(assets.toPath()) }
+    into('lib') { from(packedAssets) }
+}

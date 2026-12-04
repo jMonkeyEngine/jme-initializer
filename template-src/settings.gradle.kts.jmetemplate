@@ -17,7 +17,11 @@ dependencyResolutionManagement {
 rootProject.name = "[GAME_NAME]"
 include(":app")
 [PLATFORMS]
-[IF=ANDROID]if (providers.gradleProperty("jmePlayAssets").map { it.toBooleanStrict() }.getOrElse(false)) {
+[IF=DESKTOP_OR_ANDROID]
+val playAssets = findProject(":platform-android") != null &&
+    providers.gradleProperty("jmePlayAssets").map { it.toBooleanStrict() }.getOrElse(false)
+if (findProject(":platform-desktop") != null || playAssets) {
     include(":game-assets")
+    if (playAssets) project(":game-assets").buildFileName = "play.gradle.kts"
 }
-[/IF=ANDROID]
+[/IF=DESKTOP_OR_ANDROID]

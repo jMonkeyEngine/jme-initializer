@@ -1,0 +1,12 @@
+plugins { `java-library` }
+
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of([JAVA_TOOLCHAIN_VERSION]))
+}
+tasks.withType<JavaCompile>().configureEach { options.release.set([JAVA_VERSION]) }
+sourceSets.main {
+    resources.setSrcDirs(listOf(file("src/main/assets")))
+}
+
+// Desktop distributions use the replaceable bucket JARs produced by packGameAssets.
+tasks.jar { enabled = false }

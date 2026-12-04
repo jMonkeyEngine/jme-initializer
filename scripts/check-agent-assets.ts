@@ -19,7 +19,7 @@ const starter = await JSZip.loadAsync(starterArchive, {checkCRC32: true});
 for (const file of ['gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar', 'app/build.gradle.kts',
     'platform-desktop/build.gradle.kts', 'platform-android/build.gradle.kts', 'platform-ios/build.gradle.kts',
     'gradle/libs/windows-proton.gradle', 'gradle/libs/desktop-release.gradle', 'gradle/libs/desktop-assets.gradle',
-    'gradle/libs/desktop-release-jdks.json', 'gradle/libs/verified-download.gradle', 'gradle/libs/umu-cli.py', 'game-assets/build.gradle.kts',
+    'gradle/libs/desktop-release-jdks.json', 'gradle/libs/verified-download.gradle', 'gradle/libs/umu-cli.py', 'game-assets/build.gradle.kts', 'game-assets/play.gradle.kts',
     'game-assets/src/main/assets/assets-readme.txt']) {
     assert.ok(starter.file(file), file);
 }
@@ -84,10 +84,10 @@ try {
     assert.ok(selected.file('app/src/main/java/org/example/game/Main.java'));
     assert.ok(selected.file('platform-desktop/build.gradle.kts'));
     assert.equal(selected.file('platform-android/build.gradle.kts'), null);
-    assert.equal(selected.file('game-assets/build.gradle.kts'), null);
+    assert.equal(selected.file('game-assets/play.gradle.kts'), null);
     assert.ok(selected.file('game-assets/src/main/assets/assets-readme.txt'));
     assert.match(await selected.file('platform-ios/build.gradle.kts')!.async('string'), /getOrElse\(true\)/);
-    for (const module of ['app', 'platform-desktop', 'platform-ios']) {
+    for (const module of ['app', 'game-assets', 'platform-desktop', 'platform-ios']) {
         const build = await selected.file(`${module}/build.gradle.kts`)!.async('string');
         assert.match(build, /JavaLanguageVersion\.of\(25\)/);
         assert.match(build, /options\.release\.set\(21\)/);
@@ -102,7 +102,7 @@ try {
     assert.match(linuxBuild, /JavaLanguageVersion\.of\(25\)/);
     assert.match(linuxBuild, /options\.release\.set\(11\)/);
     assert.match(linuxBuild, /if \(25 >= 25\) add\("-XX:\+UseCompactObjectHeaders"\)/);
-    for (const module of ['app', 'platform-desktop', 'platform-ios']) {
+    for (const module of ['app', 'game-assets', 'platform-desktop', 'platform-ios']) {
         const build = await starter.file(`${module}/build.gradle.kts`)!.async('string');
         assert.match(build, /JavaLanguageVersion\.of\(25\)/);
         assert.match(build, /options\.release\.set\(11\)/);

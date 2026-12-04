@@ -28,6 +28,11 @@ Open the project root in VS Code and use **Format Document** to format the curre
 Use `./gradlew :platform-desktop:run` on macOS/Linux and
 `.\gradlew.bat :platform-desktop:run` on Windows.
 
+Import the Gradle project and debug `DesktopLauncher` in your IDE. Gradle puts
+`game-assets/src/main/assets/` directly on the development runtime classpath.
+Saved edits are available on the next launch. Desktop distributions use the
+split asset JARs.
+
 Use `:app:jar :platform-desktop:jar` for JVM artifacts on any of these hosts.
 Use `:platform-desktop:installDist` or `:platform-desktop:distZip` on the target OS
 for a distribution. Launch these distributions with Java [JAVA_TOOLCHAIN_VERSION].
