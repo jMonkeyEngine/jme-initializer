@@ -29,6 +29,17 @@ For a collection game set in a moonlit garden, the first playable round could us
 - Write and maintain Javadoc on classes, interfaces, constructors and methods. Put the opening `/**`, description and closing `*/` on their own lines, including for short or inherited documentation. Explain contracts, lifecycle, side effects and threading requirements where they matter. Keep parameter, return and exception documentation in sync with behavior. Use inline comments to explain important decisions or invariants where a reader encounters them. Let clear names and expressions explain routine statements.
 - Write a small set of deterministic unit tests for the game's core behavior and meaningful regressions. Cover essential rules such as scoring, state transitions or save/load behavior when the game uses them. Test observable results and important edge cases. Keep straightforward accessors and implementation details out of the suite unless they carry behavior worth protecting. Reuse the project's test setup and run the relevant test tasks. Use playtests for rendering, input and platform behavior.
 
+## Java packages and access
+
+Choose packages by feature. Keep startup and wiring in the game's chosen base package. Under it, use a `terrain` subpackage for terrain generation and queries and a `player` subpackage for player movement. Place each source file under the directory matching its package declaration. Keep the terrain app state, its tile loader and its mesh builder together so they can collaborate within one package. Introduce a deeper subpackage when it has a distinct responsibility and a clear boundary.
+
+Choose visibility by asking who needs to use the declaration. For example, if the player needs ground height, expose `TerrainState.heightAt(x, z)` and keep tile loading behind that operation.
+
+- Use `private` for fields, methods, constructors and nested helper classes used only within their enclosing top-level class. A cache entry used only by the tile loader can be a private nested class.
+- Use package-private access (omit the access modifier) for top-level helpers such as `TileLoader` and `TerrainMeshBuilder` and for members shared within the exact package. Top-level classes can be package-private or public. A class moved into a further `mesh` subpackage loses package-private access to helpers in its parent terrain package.
+- Use `protected` for deliberate subclass extension points, including engine lifecycle overrides when the base method is protected. It also grants access throughout the declaring package.
+- Use `public` for types and operations needed by callers in other packages, such as `TerrainState` and its height query. Honor visibility required by interfaces, overrides and engine entry points. When a new caller needs access, revisit the boundary and widen just the type or operation it needs.
+
 ## Object ownership and APIs
 
 - Keep gameplay state and behavior in objects with an explicit owner and lifecycle. Create services at startup or when their owner initializes, pass dependencies through constructors, and store stable references in `private final` instance fields. A final field keeps its reference fixed. The referenced object can still be mutable and needs clear ownership.

@@ -48,6 +48,8 @@ Before running Gradle, check the wrapper JDK, project toolchain and prerequisite
 
 ## Develop together
 
+As you implement each feature, group its collaborating Java classes in a named subpackage of the game's base package. Give each type and member the narrowest access its callers and engine contracts require. [Java packages and access](references/game-development.md#java-packages-and-access)
+
 Use Lemur for game interfaces wherever the target platforms support it. Give menus, HUDs and dialogs a shared Lemur style that fits the game's art direction. [Lemur UI and styling](references/game-development.md#lemur-ui-and-styling)
 
 Prefer jMonkeyEngine's `Common/MatDefs/Light/PBRLighting.j3md` for lit surfaces. Give them image-based lighting with a baked environment probe. Use the GPU-accelerated `EnvironmentProbeControl` to capture a sky, a dedicated capture room or selected static parts of the map. Leave dynamic spatials untagged. Whenever the game uses PBR, always apply Khronos PBR Neutral tone mapping to the game viewport. Start with `com.jme3.post.filters.KHRToneMapFilter`. Enable `com.jme3.post.filters.SoftBloomFilter` before it by default. Omit Soft Bloom if the developer asks to disable bloom or requests a very lightweight game. Keep Khronos tone mapping active in both cases. [Environment baking](references/game-development.md#bake-the-pbr-environment) · [Post-processing and filter selection](references/game-development.md#lighting-post-processing-and-particles)
