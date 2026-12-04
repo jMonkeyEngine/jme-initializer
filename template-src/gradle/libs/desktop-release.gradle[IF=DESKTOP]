@@ -37,10 +37,11 @@ def targets = [
     'macos-x64': ['mac', 'amd64'], 'macos-arm64': ['mac', 'aarch64'], 'linux-proton-x64': ['windows', 'amd64']
 ]
 def supportedPlatforms = [ [DESKTOP_TARGETS] ]
-// The release workflow discovers native standalone targets from this same selection.
-project.ext.jmeStandaloneTargets = targets.keySet().findAll { target ->
-    target != 'linux-proton-x64' && supportedPlatforms.contains(target.tokenize('-').first())
-}
+// Proton runs the Windows payload, including in projects with native Linux disabled.
+def gamePlatformFor = { machine -> machine[0] == 'mac' ? 'macos' : machine[0] }
+project.ext.jmeStandaloneTargets = targets.findAll { target, machine ->
+    supportedPlatforms.contains(gamePlatformFor(machine))
+}.keySet()
 def steamRuntimeVersion = '4.0.20261110.268882'
 def steamRuntimes = [
     'steamrt4':       ['SteamLinuxRuntime_4.tar.xz',       '44ac1a893aab6d8b602e08f36e857c1aaae268a7842731683b09db83dc627f24'],
@@ -247,7 +248,7 @@ tasks.named('releaseDesktop').configure {
         }
         String platform = machine[0]
         String architecture = machine[1]
-        String gamePlatform = platform == 'mac' ? 'macos' : platform
+        String gamePlatform = gamePlatformFor(machine)
         if (!supportedPlatforms.contains(gamePlatform)) throw new GradleException("Enable ${gamePlatform} in the game launcher before exporting ${target}.")
         wrapLinux = profile == 'standalone' && target.startsWith('linux-')
         def compileJava = tasks.named('compileJava', org.gradle.api.tasks.compile.JavaCompile).get()
@@ -404,6 +405,7 @@ tasks.named('releaseDesktop').configure {
                 executable = 'jre/bin/java.exe'
                 if (!new File(artifact, executable).isFile()) throw new GradleException('The Windows runtime is missing java.exe.')
                 Files.deleteIfExists(new File(artifact, "${exeName}.exe").toPath())
+                Files.copy(new File(work, 'icon.png').toPath(), new File(artifact, 'icon.png').toPath())
             } else {
                 Files.deleteIfExists(new File(artifact, exeName).toPath())
                 writeLauncher(new File(artifact, executable), '..', 'jre/bin/java', exeName, jvmOptions, extractNatives)
@@ -425,10 +427,11 @@ tasks.named('releaseDesktop').configure {
             }
             def manifest = [runtime: runtime, archives: archives]
             if (proton) manifest.java = [options: jvmOptions + (extractNatives ? nativeOptions : []), ini: "${exeName}.l4j.ini"]
-            new File(launcherTools, 'bundle.json').setText(JsonOutput.toJson(manifest), 'UTF-8')
             String launcherName = '[GAME_NAME_FULL]'.toLowerCase(Locale.ROOT).replaceAll(/[ _-]+/, '-').replaceAll(/-+$/, '')
             File launcher = new File(artifact, launcherName)
             if (launcher.exists()) launcher = new File(artifact, launcherName + '-game')
+            manifest.launcher = launcher.name
+            new File(launcherTools, 'bundle.json').setText(JsonOutput.toJson(manifest), 'UTF-8')
             String settings = proton ? '''export WINEPREFIX="${WINEPREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/@JME_WINE_DIR@/proton}"
 export STEAM_COMPAT_INSTALL_PATH="$root"
 ''' : ''

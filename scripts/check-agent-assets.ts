@@ -81,6 +81,7 @@ try {
     execFileSync(process.execPath, [generator, '--output', custom, '--name', 'Example Game', '--package', 'org.example.game',
         '--platforms', 'windows,ios', '--java', '21', '--ios-legacy']);
     const selected = await JSZip.loadAsync(await readFile(custom), {checkCRC32: true});
+    assert.match(await selected.file('gradle.properties')!.async('string'), /^jmeGameTitle=Example Game$/m);
     assert.ok(selected.file('app/src/main/java/org/example/game/Main.java'));
     assert.ok(selected.file('platform-desktop/build.gradle.kts'));
     assert.equal(selected.file('platform-android/build.gradle.kts'), null);

@@ -131,9 +131,11 @@ and engine exclusions are in `app/build.gradle.kts`. Original Library snippets a
 
 Push the generated project, including its `.github` directory, to GitHub. **Build game packages** runs on branch pushes, pull requests, manual runs and published releases. It discovers the enabled launcher projects and registered Gradle tasks on each run. A disabled target is skipped. A build or signing failure on an enabled target fails the workflow.
 
-Download the archives from the workflow run. Publishing a GitHub Release builds the tagged revision and attaches its packages to that release after the enabled builds succeed. The publishing job needs repository contents write permission.
+Download the archives from the workflow run. Publishing a GitHub Release builds the tagged revision and attaches its packages after the enabled builds succeed. Filenames start with the game's title from `jmeGameTitle` in `gradle.properties`, followed by the target. For example, `Canopy Run` produces names such as `Canopy-Run-linux-arm64.AppImage`. The publishing job needs repository contents write permission.
 
-[IF=DESKTOP]Desktop builds use the standalone profile and bundle a Java runtime. Enabled targets produce Windows x64 ZIPs, Linux x64 and ARM64 tarballs, and macOS Intel and Apple Silicon app ZIPs. The optional Proton compatibility launcher can be exported separately.
+[IF=DESKTOP]Desktop builds use the standalone profile and bundle a Java runtime. Enabling Windows produces a Windows x64 ZIP plus a `linux-proton-x64.AppImage` and a `linux-proton-x64.tar.gz` for Linux x64 players. Both Proton packages include the Windows Java runtime, GE-Proton, UMU and the Steam Linux Runtime. They are built even when native Linux is disabled. macOS produces app ZIPs for Intel and Apple Silicon.
+
+Enabling native Linux produces a tarball and an AppImage for each of x64 and ARM64. The tarball uses the bundled Steam Linux Runtime. The AppImage uses the host's Linux graphics stack and includes the game's native launcher, Java runtime and separate asset JARs. Download the AppImage for your architecture, mark it executable with `chmod +x`, then launch it. For updates that replace individual asset JARs, distribute the unpacked tarball or Steam depot.
 [/IF=DESKTOP]
 [IF=ANDROID]Android builds use `assembleRelease`. The default APK is unsigned and needs signing before installation. For installable release APKs, set the Actions secrets `ANDROID_KEYSTORE` (base64 keystore), `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Reuse the game's signing key across releases.
 [/IF=ANDROID]

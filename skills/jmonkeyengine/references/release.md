@@ -2,7 +2,7 @@
 
 Build and playtest the game's release artifacts for the channels and architectures the user wants. Confirm the game identity, version, and publishing channel. Keep local test exports available for smoke tests.
 
-The starter includes `.github/workflows/game-build.yml`. It discovers enabled Gradle targets, builds downloadable packages on push, pull request or manual dispatch, and attaches the packages to a published GitHub Release. Use a manual run to check packaging before publishing. See the generated game's README for release signing and notarization settings.
+The starter includes `.github/workflows/game-build.yml`. It discovers enabled Gradle targets, builds downloadable packages on push, pull request or manual dispatch, and attaches the packages to a published GitHub Release. Set `jmeGameTitle` in `gradle.properties` to the game's public title. The workflow uses it for archive names across all targets. Use a manual run to check packaging before publishing. See the generated game's README for release signing and notarization settings.
 
 ## Shared game data
 
@@ -28,6 +28,10 @@ In PowerShell use `.\gradlew.bat`. Run the release task once per target. The out
 | `linux-x64`, `linux-arm64` | Run the game-named launcher | Upload the directory for the target architecture. Set the runtime and executable in Steamworks. |
 | `macos-x64`, `macos-arm64` | Run the generated app bundle | Upload the bundle to its macOS depot. |
 | `linux-proton-x64` | Run the Windows build through its included Linux compatibility launcher. Keep the Windows desktop target enabled in the project. | Use `windows-x64` and let Steam launch it. |
+
+CI builds the Proton x64 AppImage and tarball whenever Windows is enabled, including in Windows-only projects. Both run the Windows JVM through the bundled GE-Proton on Linux. Enabling native Linux also produces a tarball and an AppImage for each Linux architecture. The native AppImage runs the Linux JVM on the host's graphics stack. Each package includes the split asset JARs. Test the chosen launcher on its target architecture. Use the extracted tarball or Steam depot for updates that replace individual JARs.
+
+To reproduce an AppImage locally, build the matching standalone target first. On Linux, install `squashfs-tools` and run the same helper as CI from the project root. For example, after building `linux-proton-x64`, run `bash .github/release/package-appimage.sh linux-proton-x64 'My Game' My-Game-linux-proton-x64.AppImage`.
 
 For a game named `My Game`, run `./my-game` from its Linux standalone directory. Check the README for host prerequisites. Test offline startup with an empty user cache and graphics enabled. Preserve executable bits when archiving Linux outputs and bundle symlinks when archiving macOS outputs. Review the bundled components' redistribution notices and requirements. Give SteamPipe the uncompressed directory tree so it can patch the underlying files. Use the app and depot IDs assigned by Steamworks. [SteamPipe upload](https://partner.steamgames.com/doc/sdk/upload) · [Developing for SteamOS and Linux](https://partner.steamgames.com/doc/store/application/platforms/linux)
 

@@ -21,6 +21,8 @@ jobs:
     outputs:
       enabled: ${{ steps.targets.outputs.enabled }}
       matrix: ${{ steps.targets.outputs.matrix }}
+      game_title: ${{ steps.targets.outputs.game_title }}
+      package_name: ${{ steps.targets.outputs.package_name }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -45,6 +47,7 @@ jobs:
     env:
       TARGET: ${{ matrix.target }}
       TASK: ${{ matrix.task }}
+      PACKAGE_NAME: ${{ needs.discover.outputs.package_name }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -92,7 +95,7 @@ jobs:
           .\gradlew.bat $env:TASK -PjmeReleaseProfile=standalone "-PjmeReleaseTarget=$env:TARGET"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path packages -Force | Out-Null
-          tar.exe -a -cf "packages/game-$env:TARGET.zip" -C "platform-desktop/build/releases/standalone/$env:TARGET" .
+          tar.exe -a -cf "packages/$env:PACKAGE_NAME-$env:TARGET.zip" -C "platform-desktop/build/releases/standalone/$env:TARGET" .
       - name: Build game
         if: matrix.target != 'android' && runner.os != 'Windows'
         run: |
@@ -110,6 +113,30 @@ jobs:
           NOTARY_KEY_ID: ${{ vars.MACOS_NOTARY_KEY_ID }}
           NOTARY_ISSUER: ${{ vars.MACOS_NOTARY_ISSUER }}
         run: bash .github/release/sign-macos.sh
+      - name: Build Linux AppImage
+        if: startsWith(matrix.target, 'linux-')
+        env:
+          GAME_TITLE: ${{ needs.discover.outputs.game_title }}
+        run: |
+          if ! command -v mksquashfs >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y squashfs-tools
+          fi
+          mkdir -p packages
+          image="$PWD/packages/$PACKAGE_NAME-$TARGET.AppImage"
+          bash .github/release/package-appimage.sh "$TARGET" "$GAME_TITLE" "$image"
+          verification=$(mktemp -d "$RUNNER_TEMP/appimage-check.XXXXXXXX")
+          trap 'rm -rf "$verification"' EXIT
+          cd "$verification"
+          "$image" --appimage-extract >/dev/null
+          cd squashfs-root
+          if [[ "$TARGET" == linux-proton-x64 ]]; then
+            test -x .proton-launcher
+            test -s jre/bin/java.exe
+            diff -qr "$GITHUB_WORKSPACE/platform-desktop/build/releases/standalone/$TARGET/launcher-tools" launcher-tools
+          else
+            ./jre/bin/java --dry-run -jar game-release.jar
+          fi
       - name: Package target
         if: runner.os != 'Windows'
         run: |
@@ -118,38 +145,47 @@ jobs:
           mkdir -p packages
           desktop="platform-desktop/build/releases/standalone/$TARGET"
           case "$TARGET" in
-            linux-*) tar -czf "packages/game-$TARGET.tar.gz" -C "$desktop" . ;;
+            linux-*) tar -czf "packages/$PACKAGE_NAME-$TARGET.tar.gz" -C "$desktop" . ;;
             macos-*)
               apps=("$desktop"/*.app)
               [[ ${#apps[@]} == 1 ]]
-              ditto -c -k --keepParent "${apps[0]}" "packages/game-$TARGET.zip" ;;
+              ditto -c -k --keepParent "${apps[0]}" "packages/$PACKAGE_NAME-$TARGET.zip" ;;
             android)
               apks=(platform-android/build/outputs/apk/release/*.apk)
               [[ ${#apks[@]} -gt 0 ]]
-              cp "${apks[@]}" packages/ ;;
+              for apk in "${apks[@]}"; do
+                filename=${apk##*/}
+                filename=${filename#platform-android-}
+                case "$filename" in
+                  release.apk) name="$PACKAGE_NAME-android.apk" ;;
+                  *) name="$PACKAGE_NAME-android-${filename#release-}" ;;
+                esac
+                [[ ! -e "packages/$name" ]]
+                cp "$apk" "packages/$name"
+              done ;;
             ios)
               if [[ "$TASK" == :platform-ios:buildIosApp ]]; then
                 apps=(platform-ios/build/ios-release/Payload/*.app)
                 ipas=(platform-ios/build/ios-release/*.ipa)
                 [[ ${#ipas[@]} == 1 ]]
-                cp "${ipas[0]}" packages/game-ios.ipa
-                name=game-ios-device
+                cp "${ipas[0]}" "packages/$PACKAGE_NAME-ios.ipa"
+                name="$PACKAGE_NAME-ios-device"
               else
                 apps=(platform-ios/build/ios-graal-device/*.app)
-                name=game-ios-device-unsigned
+                name="$PACKAGE_NAME-ios-device-unsigned"
               fi
               [[ ${#apps[@]} == 1 ]]
               ditto -c -k --keepParent "${apps[0]}" "packages/$name.zip" ;;
           esac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: game-${{ matrix.target }}
+          name: ${{ needs.discover.outputs.package_name }}-${{ matrix.target }}
           path: packages/*
           if-no-files-found: error
           compression-level: 0
 
   publish:
-    needs: build
+    needs: [discover, build]
     if: github.event_name == 'release'
     runs-on: ubuntu-24.04
     permissions:
@@ -157,7 +193,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: game-*
+          pattern: ${{ needs.discover.outputs.package_name }}-*
           path: packages
           merge-multiple: true
       - name: Attach packages to the published release

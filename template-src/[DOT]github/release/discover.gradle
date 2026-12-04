@@ -6,7 +6,7 @@ gradle.projectsEvaluated {
     def entries = []
     def desktop = root.findProject(':platform-desktop')
     if (desktop?.tasks?.names?.contains('releaseDesktop')) {
-        def runners = ['windows-x64': 'windows-2025', 'linux-x64': 'ubuntu-24.04',
+        def runners = ['windows-x64': 'windows-2025', 'linux-proton-x64': 'ubuntu-24.04', 'linux-x64': 'ubuntu-24.04',
                        'linux-arm64': 'ubuntu-24.04-arm', 'macos-x64': 'macos-15-intel', 'macos-arm64': 'macos-15']
         desktop.ext.jmeStandaloneTargets.each { target ->
             entries << [target: target, runner: runners[target], task: ':platform-desktop:releaseDesktop']
@@ -21,8 +21,14 @@ gradle.projectsEvaluated {
     }
     root.tasks.register('gameReleaseMatrix') {
         doLast {
+            String title = root.providers.gradleProperty('jmeGameTitle').getOrElse(root.name).trim()
+            String packageName = title.replaceAll(/[^\p{L}\p{N}_-]+/, '-').replaceAll(/^-+|-+$/, '')
+            if (title.find(/[\p{Cntrl}]/) || packageName.empty) {
+                throw new GradleException('Set jmeGameTitle to a single-line game title with a usable filename.')
+            }
             new File(System.getenv('GITHUB_OUTPUT')).append(
-                "enabled=${!entries.empty}\nmatrix=${JsonOutput.toJson([include: entries])}\n", 'UTF-8')
+                "enabled=${!entries.empty}\nmatrix=${JsonOutput.toJson([include: entries])}\n" +
+                "game_title=${title}\npackage_name=${packageName}\n", 'UTF-8')
         }
     }
 }
