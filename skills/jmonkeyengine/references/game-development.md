@@ -199,6 +199,8 @@ Target a sustained minimum of 60 FPS on representative hardware for every select
 
 ## Source and credit assets
 
+In a starter project, save every asset you create, generate or import for the running game under `game-assets/src/main/assets/`. This includes models, textures, materials, shaders, audio, fonts, levels and UI assets. Use paths relative to that root in code and asset references. For example, save a texture at `game-assets/src/main/assets/Textures/Terrain/grass.png` and load it with `assetManager.loadTexture("Textures/Terrain/grass.png")`. Preserve the exact case of each path segment.
+
 - Start with the developer's assets and identify what the player will see and hear in the next milestone. Match the palette, surface detail, scale and sound to the agreed direction.
 - Use an available image generator for painted or tileable textures, sprites and UI art. For a PBR surface, start with a base-color texture free of baked shadows and highlights. Generate, bake or source matching tangent-space normal and roughness maps where they add visible detail. A painted stone wall might need a normal map for its mortar joints and a single metallic value for the whole wall. Apply the maps to the material and check that their features line up. [Models, textures, and materials](#models-textures-and-materials)
 - Use an available 3D generation or modeling tool for missing props, scenery and characters. Import the textured mesh into the scene and check its scale, orientation, UVs and silhouette beside the other assets. For missing audio, use a sound or music generation tool when available, or source a suitable recording. Connect effects to the actions that trigger them and audition ambience and music during play.
